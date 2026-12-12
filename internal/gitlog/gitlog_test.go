@@ -1,0 +1,347 @@
+package gitlog
+
+import (
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/swmcc/herdr-pundit/internal/engine"
+)
+
+// repo is a throwaway git repository with a fixed author and clock, so hashes and
+// times are the same on every run.
+type repo struct {
+	t   *testing.T
+	dir string
+	// tick moves the clock on a minute per commit.
+	tick int
+}
+
+var epoch = time.Date(2026, 12, 12, 20, 0, 0, 0, time.UTC)
+
+func newRepo(t *testing.T) *repo {
+	t.Helper()
+	// Keep the developer's own git config out of it.
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_AUTHOR_NAME", "Pundit Test")
+	t.Setenv("GIT_AUTHOR_EMAIL", "test@example.com")
+	t.Setenv("GIT_COMMITTER_NAME", "Pundit Test")
+	t.Setenv("GIT_COMMITTER_EMAIL", "test@example.com")
+	r := &repo{t: t, dir: t.TempDir()}
+	r.git("init", "--quiet", "--initial-branch=main")
+	return r
+}
+
+func (r *repo) git(args ...string) string {
+	r.t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", r.dir}, args...)...)
+	when := epoch.Add(time.Duration(r.tick) * time.Minute).Format(time.RFC3339)
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE="+when, "GIT_COMMITTER_DATE="+when)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		r.t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func (r *repo) write(path, content string) {
+	r.t.Helper()
+	full := filepath.Join(r.dir, path)
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		r.t.Fatal(err)
+	}
+	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+// commit stages everything and commits it, returning the full hash.
+func (r *repo) commit(subject string) string {
+	r.t.Helper()
+	r.tick++
+	r.git("add", "-A")
+	r.git("commit", "--quiet", "--allow-empty", "-m", subject, "-m", "A body the pundit must never see.")
+	return r.git("rev-parse", "HEAD")
+}
+
+func (r *repo) shortHash(rev string) string {
+	r.t.Helper()
+	return r.git("rev-parse", "--short", rev)
+}
+
+func at(minute int) time.Time { return epoch.Add(time.Duration(minute) * time.Minute) }
+
+func TestSince(t *testing.T) {
+	ctx := context.Background()
+	r := newRepo(t)
+	r.write("README.md", "hello\n")
+	base := r.commit("Initial commit")
+
+	r.write("theme.css", "body { color: black; }\nnav {}\n")
+	toggle := r.commit("add theme toggle")
+	r.write("theme.css", "body { color: white; }\nnav {}\n")
+	r.write("logo.png", "\x89PNG\x00\x01\x02binary")
+	r.write("ünïcode name.txt", "one\n")
+	colours := r.commit("swap colours, and a\ttab")
+
+	got, err := Since(ctx, r.dir, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := engine.Batch{
+		From: base,
+		To:   colours,
+		Commits: []engine.Commit{
+			{Hash: r.shortHash(toggle), Subject: "add theme toggle", When: at(2)},
+			{Hash: r.shortHash(colours), Subject: "swap colours, and a\ttab", When: at(3)},
+		},
+		Stat: []engine.FileStat{
+			{Path: "logo.png", Binary: true},
+			{Path: "theme.css", Added: 2},
+			{Path: "ünïcode name.txt", Added: 1},
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Since:\n got %#v\nwant %#v", got, want)
+	}
+	for _, c := range got.Commits {
+		if strings.Contains(c.Subject, "body") {
+			t.Errorf("commit %s carries its body: %q", c.Hash, c.Subject)
+		}
+	}
+}
+
+func TestSinceCases(t *testing.T) {
+	ctx := context.Background()
+
+	tests := []struct {
+		name string
+		// build makes the repo and returns the from to ask for.
+		build func(r *repo) string
+		check func(t *testing.T, r *repo, b engine.Batch)
+	}{
+		{
+			name: "nothing new since from gives an empty batch",
+			build: func(r *repo) string {
+				r.write("a.txt", "a\n")
+				return r.commit("one")
+			},
+			check: func(t *testing.T, r *repo, b engine.Batch) {
+				if !b.Empty() || len(b.Stat) != 0 {
+					t.Errorf("want an empty batch, got %#v", b)
+				}
+				if b.To != b.From {
+					t.Errorf("To = %s, want From %s", b.To, b.From)
+				}
+			},
+		},
+		{
+			name: "empty from covers everything since the first commit",
+			build: func(r *repo) string {
+				r.write("a.txt", "a\nb\n")
+				r.commit("one")
+				r.write("a.txt", "a\n")
+				r.commit("two")
+				return ""
+			},
+			check: func(t *testing.T, r *repo, b engine.Batch) {
+				if subjects(b) != "one|two" {
+					t.Errorf("subjects = %s", subjects(b))
+				}
+				want := []engine.FileStat{{Path: "a.txt", Added: 1}}
+				if !reflect.DeepEqual(b.Stat, want) {
+					t.Errorf("stat = %#v, want %#v", b.Stat, want)
+				}
+			},
+		},
+		{
+			name: "a merged branch counts as its merge commit only",
+			build: func(r *repo) string {
+				r.write("a.txt", "a\n")
+				from := r.commit("start")
+				r.git("checkout", "--quiet", "-b", "feature")
+				r.write("b.txt", "b\n")
+				r.commit("feature one")
+				r.write("c.txt", "c\n")
+				r.commit("feature two")
+				r.git("checkout", "--quiet", "main")
+				r.write("d.txt", "d\n")
+				r.commit("on main")
+				r.tick++
+				r.git("merge", "--quiet", "--no-ff", "-m", "merge feature", "feature")
+				return from
+			},
+			check: func(t *testing.T, r *repo, b engine.Batch) {
+				if subjects(b) != "on main|merge feature" {
+					t.Errorf("subjects = %s", subjects(b))
+				}
+				if len(b.Stat) != 3 {
+					t.Errorf("want the stat for b, c and d once each, got %#v", b.Stat)
+				}
+			},
+		},
+		{
+			name: "a rename is reported under its new path",
+			build: func(r *repo) string {
+				r.write("old.txt", "same\ncontent\nhere\n")
+				from := r.commit("start")
+				r.git("mv", "old.txt", "new.txt")
+				r.commit("rename")
+				return from
+			},
+			check: func(t *testing.T, r *repo, b engine.Batch) {
+				want := []engine.FileStat{{Path: "new.txt"}}
+				if !reflect.DeepEqual(b.Stat, want) {
+					t.Errorf("stat = %#v, want %#v", b.Stat, want)
+				}
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRepo(t)
+			from := tt.build(r)
+			b, err := Since(ctx, r.dir, from)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if b.From != from {
+				t.Errorf("From = %q, want %q", b.From, from)
+			}
+			if head := r.git("rev-parse", "HEAD"); b.To != head {
+				t.Errorf("To = %q, want HEAD %q", b.To, head)
+			}
+			tt.check(t, r, b)
+		})
+	}
+}
+
+func TestErrors(t *testing.T) {
+	ctx := context.Background()
+
+	tests := []struct {
+		name  string
+		build func(r *repo) (dir, from string)
+		check func(t *testing.T, err error)
+	}{
+		{
+			name: "not a git repository",
+			build: func(r *repo) (string, string) {
+				return t.TempDir(), ""
+			},
+			check: wantIs(ErrNotRepo),
+		},
+		{
+			name: "a repository with no commits",
+			build: func(r *repo) (string, string) {
+				return r.dir, ""
+			},
+			check: wantIs(ErrNoCommits),
+		},
+		{
+			name: "from was amended away",
+			build: func(r *repo) (string, string) {
+				r.write("a.txt", "a\n")
+				r.commit("one")
+				r.write("b.txt", "b\n")
+				from := r.commit("two")
+				r.tick++
+				r.git("commit", "--quiet", "--amend", "-m", "two, amended")
+				return r.dir, from
+			},
+			check: wantUnreachable,
+		},
+		{
+			name: "from does not exist at all",
+			build: func(r *repo) (string, string) {
+				r.write("a.txt", "a\n")
+				r.commit("one")
+				return r.dir, strings.Repeat("0", 39) + "1"
+			},
+			check: wantUnreachable,
+		},
+		{
+			name: "from that looks like an option is refused",
+			build: func(r *repo) (string, string) {
+				r.write("a.txt", "a\n")
+				r.commit("one")
+				return r.dir, "--output=/tmp/nope"
+			},
+			check: func(t *testing.T, err error) {
+				if err == nil {
+					t.Fatal("want an error")
+				}
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir, from := tt.build(newRepo(t))
+			_, err := Since(ctx, dir, from)
+			tt.check(t, err)
+		})
+	}
+}
+
+func TestHead(t *testing.T) {
+	r := newRepo(t)
+	if _, err := Head(context.Background(), r.dir); !errors.Is(err, ErrNoCommits) {
+		t.Fatalf("Head on an empty repo: %v, want ErrNoCommits", err)
+	}
+	want := r.commit("one")
+	got, err := Head(context.Background(), r.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Errorf("Head = %s, want %s", got, want)
+	}
+}
+
+func TestCancelledContext(t *testing.T) {
+	r := newRepo(t)
+	r.commit("one")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := Since(ctx, r.dir, ""); err == nil {
+		t.Fatal("want an error from a cancelled context")
+	}
+}
+
+func wantIs(target error) func(*testing.T, error) {
+	return func(t *testing.T, err error) {
+		t.Helper()
+		if !errors.Is(err, target) {
+			t.Fatalf("err = %v, want %v", err, target)
+		}
+	}
+}
+
+func wantUnreachable(t *testing.T, err error) {
+	t.Helper()
+	var u *UnreachableError
+	if !errors.As(err, &u) {
+		t.Fatalf("err = %v, want *UnreachableError", err)
+	}
+	if u.From == "" || u.Head == "" {
+		t.Errorf("UnreachableError is missing a hash: %#v", u)
+	}
+	if !strings.Contains(err.Error(), "rewritten") {
+		t.Errorf("message doesn't explain itself: %s", err)
+	}
+}
+
+func subjects(b engine.Batch) string {
+	s := make([]string, len(b.Commits))
+	for i, c := range b.Commits {
+		s[i] = c.Subject
+	}
+	return strings.Join(s, "|")
+}

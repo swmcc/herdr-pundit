@@ -1,0 +1,263 @@
+// Package gitlog reads what's been committed since the pundit last spoke: commit
+// subjects and the combined diff stat, and nothing else.
+//
+// It never reads a diff or a commit body. The pundit sees subjects and file names
+// only, because those were already written for other people to read. See
+// docs/adr/0007-subjects-and-stat-only.md.
+package gitlog
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/swmcc/herdr-pundit/internal/engine"
+)
+
+// ErrNotRepo is returned when the directory isn't inside a git repository.
+var ErrNotRepo = errors.New("not a git repository")
+
+// ErrNoCommits is returned for a repository with nothing committed yet.
+var ErrNoCommits = errors.New("the repository has no commits yet")
+
+// UnreachableError means the commit a batch should start from is no longer in
+// HEAD's history. Usually the history was rewritten (a rebase, an amend or a
+// reset) after the pundit last spoke.
+type UnreachableError struct {
+	// From is the commit the batch was asked to start from.
+	From string
+	// Head is where HEAD is now.
+	Head string
+}
+
+func (e *UnreachableError) Error() string {
+	return fmt.Sprintf("commit %s is no longer in the history of HEAD (%s), so the history was probably rewritten",
+		short(e.From), short(e.Head))
+}
+
+// Head returns the full hash of the commit HEAD points at.
+func Head(ctx context.Context, dir string) (string, error) {
+	if err := checkRepo(ctx, dir); err != nil {
+		return "", err
+	}
+	out, err := git(ctx, dir, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return "", ErrNoCommits
+		}
+		return "", fmt.Errorf("reading HEAD in %s: %w", dir, err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// Since returns the commits after from up to HEAD, oldest first, and the combined
+// diff stat between them. from is exclusive. An empty from means everything since
+// the first commit.
+//
+// It follows first parents only. A merged branch shows up as its merge commit and
+// not as every commit on the branch, so its work isn't counted twice: once on the
+// branch and once in the merge. The stat is tree to tree, so it's the same either way.
+func Since(ctx context.Context, dir, from string) (engine.Batch, error) {
+	head, err := Head(ctx, dir)
+	if err != nil {
+		return engine.Batch{}, err
+	}
+	batch := engine.Batch{From: from, To: head}
+
+	base := from
+	if from == "" {
+		if base, err = emptyTree(ctx, dir); err != nil {
+			return engine.Batch{}, err
+		}
+	} else if err := checkReachable(ctx, dir, from, head); err != nil {
+		return engine.Batch{}, err
+	}
+
+	rangeArg := "HEAD"
+	if from != "" {
+		rangeArg = from + "..HEAD"
+	}
+	if batch.Commits, err = commits(ctx, dir, rangeArg); err != nil {
+		return engine.Batch{}, err
+	}
+	if len(batch.Commits) == 0 {
+		return batch, nil
+	}
+	if batch.Stat, err = numstat(ctx, dir, base, head); err != nil {
+		return engine.Batch{}, err
+	}
+	return batch, nil
+}
+
+func checkRepo(ctx context.Context, dir string) error {
+	if _, err := git(ctx, dir, "rev-parse", "--git-dir"); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return fmt.Errorf("%s: %w", dir, ErrNotRepo)
+		}
+		return fmt.Errorf("running git in %s: %w", dir, err)
+	}
+	return nil
+}
+
+// checkReachable makes sure from still exists and is an ancestor of HEAD.
+func checkReachable(ctx context.Context, dir, from, head string) error {
+	if strings.HasPrefix(from, "-") {
+		return fmt.Errorf("%q is not a commit", from)
+	}
+	unreachable := &UnreachableError{From: from, Head: head}
+	if _, err := git(ctx, dir, "rev-parse", "--verify", "--quiet", "--end-of-options", from+"^{commit}"); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			// The commit is gone altogether, garbage collected after a rewrite.
+			return unreachable
+		}
+		return fmt.Errorf("checking %s in %s: %w", short(from), dir, err)
+	}
+	_, err := git(ctx, dir, "merge-base", "--is-ancestor", from, head)
+	var exit *exec.ExitError
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &exit) && exit.ExitCode() == 1:
+		return unreachable
+	default:
+		return fmt.Errorf("checking %s is in the history of HEAD in %s: %w", short(from), dir, err)
+	}
+}
+
+// commits lists the commits in rangeArg, oldest first. Fields and records are NUL
+// separated so no subject can break the parsing.
+func commits(ctx context.Context, dir, rangeArg string) ([]engine.Commit, error) {
+	out, err := git(ctx, dir, "log", "--first-parent", "--reverse", "-z",
+		"--format=%h%x00%s%x00%ct", "--end-of-options", rangeArg)
+	if err != nil {
+		return nil, fmt.Errorf("listing commits %s in %s: %w", rangeArg, dir, err)
+	}
+	fields := splitNUL(out)
+	if len(fields)%3 != 0 {
+		return nil, fmt.Errorf("listing commits %s in %s: unexpected git log output", rangeArg, dir)
+	}
+	list := make([]engine.Commit, 0, len(fields)/3)
+	for i := 0; i < len(fields); i += 3 {
+		secs, err := strconv.ParseInt(fields[i+2], 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("reading the commit time of %s: %w", fields[i], err)
+		}
+		list = append(list, engine.Commit{
+			Hash:    fields[i],
+			Subject: fields[i+1],
+			When:    time.Unix(secs, 0).UTC(),
+		})
+	}
+	return list, nil
+}
+
+// numstat is git diff --numstat between two trees. With -z each file is
+// "added\tdeleted\tpath\0", or "added\tdeleted\t\0old\0new\0" for a rename.
+// Binary files have "-" for both counts.
+func numstat(ctx context.Context, dir, from, to string) ([]engine.FileStat, error) {
+	out, err := git(ctx, dir, "diff", "--numstat", "-z", "--find-renames",
+		"--no-ext-diff", "--no-textconv", "--end-of-options", from, to)
+	if err != nil {
+		return nil, fmt.Errorf("reading the diff stat in %s: %w", dir, err)
+	}
+	fields := splitNUL(out)
+	var stats []engine.FileStat
+	for i := 0; i < len(fields); i++ {
+		parts := strings.SplitN(fields[i], "\t", 3)
+		if len(parts) != 3 {
+			return nil, fmt.Errorf("reading the diff stat in %s: unexpected line %q", dir, fields[i])
+		}
+		fs := engine.FileStat{Path: parts[2]}
+		if fs.Path == "" {
+			// A rename: the old and new paths follow. Keep the new one.
+			if i+2 >= len(fields) {
+				return nil, fmt.Errorf("reading the diff stat in %s: truncated rename", dir)
+			}
+			fs.Path = fields[i+2]
+			i += 2
+		}
+		if parts[0] == "-" && parts[1] == "-" {
+			fs.Binary = true
+		} else {
+			if fs.Added, err = strconv.Atoi(parts[0]); err != nil {
+				return nil, fmt.Errorf("reading the diff stat for %s: %w", fs.Path, err)
+			}
+			if fs.Deleted, err = strconv.Atoi(parts[1]); err != nil {
+				return nil, fmt.Errorf("reading the diff stat for %s: %w", fs.Path, err)
+			}
+		}
+		stats = append(stats, fs)
+	}
+	return stats, nil
+}
+
+// emptyTree is the hash of the empty tree in this repository's object format, so
+// the first commit's stat can be taken against nothing.
+func emptyTree(ctx context.Context, dir string) (string, error) {
+	cmd := gitCommand(ctx, dir, "hash-object", "-t", "tree", "--stdin")
+	cmd.Stdin = strings.NewReader("")
+	out, err := run(cmd)
+	if err != nil {
+		return "", fmt.Errorf("hashing the empty tree in %s: %w", dir, err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	return run(gitCommand(ctx, dir, args...))
+}
+
+func gitCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
+	base := []string{
+		"-C", dir,
+		"-c", "core.quotepath=off",
+		"-c", "core.fsmonitor=false",
+		"-c", "color.ui=never",
+		"--no-pager",
+	}
+	if len(args) > 0 && (args[0] == "log" || args[0] == "diff") {
+		args = append([]string{args[0], "--no-color"}, args[1:]...)
+	}
+	cmd := exec.CommandContext(ctx, "git", append(base, args...)...)
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0")
+	return cmd
+}
+
+// run returns stdout. On failure the error carries git's own message, which is
+// about refs and paths, never file contents.
+func run(cmd *exec.Cmd) ([]byte, error) {
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+			return nil, fmt.Errorf("%w: %s", err, msg)
+		}
+		return nil, err
+	}
+	return stdout.Bytes(), nil
+}
+
+func splitNUL(out []byte) []string {
+	s := strings.TrimSuffix(string(out), "\x00")
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, "\x00")
+}
+
+func short(hash string) string {
+	if len(hash) > 12 {
+		return hash[:12]
+	}
+	return hash
+}

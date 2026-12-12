@@ -1,0 +1,4 @@
+go test fuzz v1
+string("\U0001f9d1\u200d\U0001f4bb shipped it, no notes")
+uint8(2)
+uint8(7)

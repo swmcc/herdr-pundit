@@ -363,9 +363,27 @@ does. The first time, it opens your browser, you sign in and press Allow. After
 that, posts are marked as written by an agent and show `herdr-pundit` as the
 client.
 
+Here's what happens, following what the Thoughts server really does:
+
+- The pundit reads the site's OAuth metadata, listens on `127.0.0.1` on a random
+  port and registers a public client called `herdr-pundit` for that exact address.
+  Thoughts matches redirect addresses exactly, port and all, so every sign in
+  registers a new client.
+- Your browser opens the authorisation page, with PKCE. You sign in to Thoughts'
+  admin if you need to and press Allow. The answer comes back to the pundit and it
+  swaps the code for tokens. Thoughts has no scopes: a token can post and reply.
+- Posts go through the MCP server at `/mcp`, with the `create_thought` and
+  `reply_to_thought` tools.
+
 Tokens are kept in the macOS Keychain or the Secret Service on Linux, never in a
-file. Refresh tokens rotate, so refreshing is done under a lock. Two pundits
-refreshing at once would otherwise lock you out.
+file. An access token lasts an hour. Refresh tokens rotate and each one works once,
+so refreshing is done under a lock. Two pundits refreshing at once would otherwise
+lock you out.
+
+If Thoughts turns the pundit down (you deleted its client or the refresh token
+expired after 90 days), posting fails with a clear "signed out" error and you sign
+in again. Thoughts has no admin page for clients yet, so deleting one means a Rails
+console: `Oauth::Client.where(client_name: "herdr-pundit").destroy_all`.
 
 ### Writing an outlet
 
@@ -486,8 +504,8 @@ before every push.
 - **Local models keep everything on your machine** until you approve a post.
 - **Model output is untrusted.** Every draft goes through the reply rules before you
   see it, and only plain text reaches an outlet.
-- **Tokens live in the system keychain.** Remove the client from Thoughts' admin and
-  the pundit is signed out.
+- **Tokens live in the system keychain.** Delete the `herdr-pundit` client in
+  Thoughts and the pundit is signed out.
 
 ## What it doesn't do
 
@@ -517,7 +535,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] `claude-cli` backend
 - [x] `Outlet` interface and `outlettest`
 - [x] `markdown` outlet
-- [ ] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
+- [x] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
 - [x] Built-in pundits: sport, sarcastic and serious
 - [x] Thread state and drafts on disk, keyed by the Space's directory
 - [ ] Popups: start, have your say, checkpoint, change the brief and drafts

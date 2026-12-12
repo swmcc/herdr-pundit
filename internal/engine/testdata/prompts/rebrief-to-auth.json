@@ -1,0 +1,69 @@
+{
+  "pundit": {
+    "Name": "serious",
+    "Icon": "🧐",
+    "Emojis": ["🧪", "⚠️"],
+    "Model": "claude",
+    "Prompt": "You're a careful code reviewer.\nYou care about drift from the brief, risks and missing tests. Be direct and brief.\n"
+  },
+  "thread": {
+    "ID": "t-auth",
+    "Repo": "/Users/swm/Code/swm.cc",
+    "Space": "swm.cc",
+    "Pundit": "serious",
+    "Outlets": ["markdown"],
+    "Entries": [
+      {
+        "Kind": "brief",
+        "Text": "🌙 Dark mode for swm.cc. One hour.",
+        "At": "2026-12-12T19:00:00Z",
+        "Head": "1a2b3c4"
+      },
+      {
+        "Kind": "checkpoint",
+        "Text": "🙋 The toggle needs a settings page.",
+        "At": "2026-12-12T19:10:00Z",
+        "Head": "1a2b3c4",
+        "OffBrief": true,
+        "Verdict": "A settings page isn't part of dark mode."
+      },
+      {
+        "Kind": "reply",
+        "Text": "🧐 Settings page and a users table, no colours yet. This is drifting towards accounts.",
+        "At": "2026-12-12T19:50:00Z",
+        "Head": "3c4d5e6",
+        "Pundit": "serious",
+        "Calls": [
+          {"Commit": {"Hash": "2b3c4d5", "Subject": "add settings page"}, "Call": "drift"},
+          {"Commit": {"Hash": "3c4d5e6", "Subject": "add users table"}, "Call": "drift"}
+        ],
+        "Description": "Added a settings page and a users table."
+      },
+      {
+        "Kind": "rebrief",
+        "Text": "🔄 Auth really is the job now:\nGitHub sign in for the admin pages.\nDark mode can wait.",
+        "At": "2026-12-12T20:00:00Z",
+        "Head": "3c4d5e6"
+      }
+    ]
+  },
+  "batch": {
+    "From": "3c4d5e6",
+    "To": "6f7a8b9",
+    "Commits": [
+      {"Hash": "4d5e6f7", "Subject": "add GitHub OAuth callback", "When": "2026-12-12T20:20:00Z"},
+      {"Hash": "5e6f7a8", "Subject": "protect /admin routes", "When": "2026-12-12T20:35:00Z"},
+      {"Hash": "6f7a8b9", "Subject": "add dark colour palette", "When": "2026-12-12T20:40:00Z"}
+    ],
+    "Stat": [
+      {"Path": "src/auth/github.ts", "Added": 64, "Deleted": 0},
+      {"Path": "src/middleware/admin.ts", "Added": 21, "Deleted": 3},
+      {"Path": "src/assets/css/palette.css", "Added": 30, "Deleted": 0}
+    ]
+  },
+  "description": "Added a GitHub OAuth callback and put the admin routes behind it. Added a dark colour palette stylesheet.",
+  "score_line": "BRIEF 0-0 DRIFT · 45'",
+  "limit": {"Max": 0, "Count": 0},
+  "now": "2026-12-12T20:45:00Z",
+  "checkpoint": "Next: store sessions in Redis."
+}

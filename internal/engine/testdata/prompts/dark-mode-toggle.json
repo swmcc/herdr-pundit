@@ -1,0 +1,64 @@
+{
+  "pundit": {
+    "Name": "sport",
+    "Icon": "🎙️",
+    "Emojis": ["⚽", "🏆", "🟥", "📣", "🔥"],
+    "Model": "local",
+    "Prompt": "You're a live sports commentator calling a coding session.\nCommits are plays and the brief is the match plan.\nGet excited about small wins. Treat drifting from the brief like a shock\nsubstitution.\n"
+  },
+  "thread": {
+    "ID": "t-dark-mode",
+    "Repo": "/Users/swm/Code/swm.cc",
+    "Space": "swm.cc",
+    "Pundit": "sport",
+    "Outlets": ["markdown", "thoughts"],
+    "Instruction": "Be brutal about the lack of tests.",
+    "Entries": [
+      {
+        "Kind": "brief",
+        "Text": "🌙 Adding dark mode to swm.cc tonight. Should take an hour.",
+        "At": "2026-12-12T20:00:00Z",
+        "Head": "1a2b3c4"
+      },
+      {
+        "Kind": "reply",
+        "Text": "🎙️ Three commits in and not a single colour touched! The crowd is restless ⚽",
+        "At": "2026-12-12T20:25:00Z",
+        "Head": "e9f20aa",
+        "Pundit": "sport",
+        "Calls": [
+          {"Commit": {"Hash": "a41c9e2", "Subject": "add vite build pipeline"}, "Call": "drift"},
+          {"Commit": {"Hash": "7be03d1", "Subject": "refactor layout partials"}, "Call": "drift"},
+          {"Commit": {"Hash": "e9f20aa", "Subject": "bump deps"}, "Call": "support"}
+        ],
+        "Description": "Added a Vite build pipeline with a new config file. Split the base layout into partials, moving the header into its own file. Bumped package versions."
+      },
+      {
+        "Kind": "checkpoint",
+        "Text": "🙋 Checkpoint: theme toggle next. Ten minutes, tops.",
+        "At": "2026-12-12T20:30:00Z",
+        "Head": "e9f20aa",
+        "Verdict": "Straight back to the match plan."
+      }
+    ]
+  },
+  "batch": {
+    "From": "e9f20aa",
+    "To": "c3d4e5f",
+    "Commits": [
+      {"Hash": "5f6a7b8", "Subject": "add theme toggle button to header", "When": "2026-12-12T20:52:00Z"},
+      {"Hash": "c3d4e5f", "Subject": "persist theme choice in localStorage", "When": "2026-12-12T21:08:00Z"}
+    ],
+    "Stat": [
+      {"Path": "src/_includes/partials/header.njk", "Added": 12, "Deleted": 1},
+      {"Path": "src/assets/js/theme.js", "Added": 38, "Deleted": 0},
+      {"Path": "src/assets/icons/moon.svg", "Binary": true}
+    ]
+  },
+  "description": "Added a button to the header that switches the theme, with a new script behind it. The chosen theme is saved in the browser so it survives a reload. Added a moon icon.",
+  "one_off": "Mention the ten minutes.",
+  "score_line": "BRIEF 0-2 DRIFT · 70'",
+  "limit": {"Max": 300, "Count": 1},
+  "now": "2026-12-12T21:10:00Z",
+  "checkpoint": "Next: a CSS variable for every colour."
+}

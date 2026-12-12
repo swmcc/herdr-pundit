@@ -1,0 +1,45 @@
+{
+  "pundit": {
+    "Name": "sport",
+    "Icon": "🎙️",
+    "Emojis": ["⚽", "🏆", "🟥", "📣", "🔥"],
+    "Model": "local",
+    "Prompt": "You're a live sports commentator calling a coding session.\nCommits are plays and the brief is the match plan.\nGet excited about small wins. Treat drifting from the brief like a shock\nsubstitution.\n"
+  },
+  "thread": {
+    "ID": "t-dark-mode",
+    "Repo": "/Users/swm/Code/swm.cc",
+    "Space": "swm.cc",
+    "Pundit": "sport",
+    "Outlets": ["markdown", "thoughts"],
+    "Entries": [
+      {
+        "Kind": "brief",
+        "Text": "🌙 Adding dark mode to swm.cc tonight. Should take an hour.",
+        "At": "2026-12-12T20:00:00Z",
+        "Head": "1a2b3c4"
+      }
+    ]
+  },
+  "batch": {
+    "From": "1a2b3c4",
+    "To": "e9f20aa",
+    "Commits": [
+      {"Hash": "a41c9e2", "Subject": "add vite build pipeline", "When": "2026-12-12T20:08:00Z"},
+      {"Hash": "7be03d1", "Subject": "refactor layout partials", "When": "2026-12-12T20:17:00Z"},
+      {"Hash": "e9f20aa", "Subject": "bump deps", "When": "2026-12-12T20:22:00Z"}
+    ],
+    "Stat": [
+      {"Path": "vite.config.ts", "Added": 42, "Deleted": 0},
+      {"Path": "package.json", "Added": 6, "Deleted": 3},
+      {"Path": "package-lock.json", "Added": 812, "Deleted": 640},
+      {"Path": "src/_includes/layouts/base.njk", "Added": 18, "Deleted": 44},
+      {"Path": "src/_includes/partials/header.njk", "Added": 31, "Deleted": 0}
+    ]
+  },
+  "description": "Added a Vite build pipeline with a new config file. Split the base layout into partials, moving the header into its own file. Bumped package versions.",
+  "score_line": "BRIEF 0-0 DRIFT · 25'",
+  "limit": {"Max": 140, "Count": 0},
+  "now": "2026-12-12T20:25:00Z",
+  "checkpoint": "Theme toggle next. Ten minutes, tops."
+}

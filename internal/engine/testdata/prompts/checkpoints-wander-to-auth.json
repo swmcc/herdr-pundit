@@ -1,0 +1,98 @@
+{
+  "pundit": {
+    "Name": "sarcastic",
+    "Icon": "😏",
+    "Emojis": ["🙄", "🫠", "📉"],
+    "Model": "local",
+    "Prompt": "You've seen it all before, mostly from this developer.\nDry, unimpressed and quick. Never cruel about the person, only the plan.\n"
+  },
+  "thread": {
+    "ID": "t-dark-mode-auth",
+    "Repo": "/Users/swm/Code/swm.cc",
+    "Space": "swm.cc",
+    "Pundit": "sarcastic",
+    "Outlets": ["markdown", "thoughts"],
+    "Entries": [
+      {
+        "Kind": "brief",
+        "Text": "🌙 Dark mode for swm.cc. One hour.",
+        "At": "2026-12-12T19:00:00Z",
+        "Head": "1a2b3c4"
+      },
+      {
+        "Kind": "checkpoint",
+        "Text": "🙋 Theme toggle next.",
+        "At": "2026-12-12T19:05:00Z",
+        "Head": "1a2b3c4"
+      },
+      {
+        "Kind": "reply",
+        "Text": "😏 A toggle. Wired up. To nothing yet, but wired up.",
+        "At": "2026-12-12T19:40:00Z",
+        "Head": "2b3c4d5",
+        "Pundit": "sarcastic",
+        "Calls": [
+          {"Commit": {"Hash": "2b3c4d5", "Subject": "add theme toggle"}, "Call": "for"}
+        ],
+        "Description": "Added a toggle to the header."
+      },
+      {
+        "Kind": "checkpoint",
+        "Text": "🙋 The toggle needs a settings page.",
+        "At": "2026-12-12T19:45:00Z",
+        "Head": "2b3c4d5",
+        "OffBrief": true,
+        "Verdict": "Nobody asked for a settings page. They asked for dark."
+      },
+      {
+        "Kind": "reply",
+        "Text": "😏 A whole settings page for one switch. Bold. 🙄",
+        "At": "2026-12-12T20:30:00Z",
+        "Head": "4d5e6f7",
+        "Pundit": "sarcastic",
+        "Calls": [
+          {"Commit": {"Hash": "3c4d5e6", "Subject": "add settings page"}, "Call": "drift"},
+          {"Commit": {"Hash": "4d5e6f7", "Subject": "fix flaky header test"}, "Call": "support"}
+        ],
+        "Description": "Added a settings page with its own route and template. Fixed an intermittently failing header test."
+      },
+      {
+        "Kind": "checkpoint",
+        "Text": "🙋 Settings need a user model.",
+        "At": "2026-12-12T20:35:00Z",
+        "Head": "4d5e6f7",
+        "OffBrief": true,
+        "Verdict": "A user model. For dark mode. Sure."
+      },
+      {
+        "Kind": "checkpoint",
+        "Text": "🙋 Users need auth.",
+        "At": "2026-12-12T21:20:00Z",
+        "Head": "5e6f7a8",
+        "OffBrief": true,
+        "Verdict": "We've left the stadium."
+      }
+    ]
+  },
+  "batch": {
+    "From": "5e6f7a8",
+    "To": "9c0d1e2",
+    "Commits": [
+      {"Hash": "6f7a8b9", "Subject": "add users table migration", "When": "2026-12-12T21:31:00Z"},
+      {"Hash": "7a8b9c0", "Subject": "add login form", "When": "2026-12-12T21:48:00Z"},
+      {"Hash": "8b9c0d1", "Subject": "add session middleware {wip}", "When": "2026-12-12T22:02:00Z"},
+      {"Hash": "9c0d1e2", "Subject": "darken footer background", "When": "2026-12-12T22:05:00Z"}
+    ],
+    "Stat": [
+      {"Path": "db/migrations/0001_users.sql", "Added": 24, "Deleted": 0},
+      {"Path": "src/login.njk", "Added": 57, "Deleted": 0},
+      {"Path": "src/middleware/session.ts", "Added": 88, "Deleted": 2},
+      {"Path": "src/assets/css/footer.css", "Added": 2, "Deleted": 2}
+    ]
+  },
+  "description": "Added a users table, a login form and session middleware that is marked as work in progress. Changed the footer background to a darker colour.",
+  "score_line": "BRIEF 1-1 DRIFT · 185'",
+  "limit": {"Max": 140, "Count": 0},
+  "now": "2026-12-12T22:05:00Z",
+  "checkpoint": "Next: OAuth with GitHub so people can sign in."
+}

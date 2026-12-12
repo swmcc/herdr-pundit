@@ -34,8 +34,17 @@ func newRepo(t *testing.T) *repo {
 	t.Setenv("GIT_AUTHOR_EMAIL", "test@example.com")
 	t.Setenv("GIT_COMMITTER_NAME", "Pundit Test")
 	t.Setenv("GIT_COMMITTER_EMAIL", "test@example.com")
-	r := &repo{t: t, dir: t.TempDir()}
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &repo{t: t, dir: dir}
 	r.git("init", "--quiet", "--initial-branch=main")
+	// Belt and braces: never commit anywhere but the throwaway repo. Run from a git
+	// hook, GIT_DIR would otherwise point these commands at the real one.
+	if top := r.git("rev-parse", "--show-toplevel"); top != dir {
+		t.Fatalf("git is using %s, not the throwaway repo %s", top, dir)
+	}
 	return r
 }
 
@@ -43,7 +52,7 @@ func (r *repo) git(args ...string) string {
 	r.t.Helper()
 	cmd := exec.Command("git", append([]string{"-C", r.dir}, args...)...)
 	when := epoch.Add(time.Duration(r.tick) * time.Minute).Format(time.RFC3339)
-	cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE="+when, "GIT_COMMITTER_DATE="+when)
+	cmd.Env = append(Env(os.Environ()), "GIT_AUTHOR_DATE="+when, "GIT_COMMITTER_DATE="+when)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		r.t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
@@ -302,6 +311,26 @@ func TestHead(t *testing.T) {
 	}
 	if got != want {
 		t.Errorf("Head = %s, want %s", got, want)
+	}
+}
+
+// TestIgnoresHookEnvironment runs with the variables git sets for a hook pointing
+// at another repository. They must not win over the directory we were given.
+func TestIgnoresHookEnvironment(t *testing.T) {
+	ours := newRepo(t)
+	ours.commit("ours")
+	other := newRepo(t)
+	other.commit("theirs")
+	t.Setenv("GIT_DIR", filepath.Join(other.dir, ".git"))
+	t.Setenv("GIT_WORK_TREE", other.dir)
+	t.Setenv("GIT_INDEX_FILE", filepath.Join(other.dir, ".git", "index"))
+
+	b, err := Since(context.Background(), ours.dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if subjects(b) != "ours" {
+		t.Errorf("read %q, want our own repo's commits", subjects(b))
 	}
 }
 

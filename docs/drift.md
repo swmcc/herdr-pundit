@@ -143,13 +143,49 @@ on the record, before the work.
 - **It's only as good as the brief.** "Improve things" can't drift because it never
   pointed anywhere.
 - **Small models misjudge.** Every call is visible in the draft, and you can
-  override a call before approving.
+  override a call before approving. How often they misjudge isn't known yet. That's
+  what the eval set is for ([#34](https://github.com/swmcc/herdr-pundit/issues/34)).
+- **Support can hide drift.** "Bump deps", "refactor layout partials" and even "add
+  vite build pipeline" can all be argued as housekeeping. An unsure model will reach
+  for support, which counts for neither side, so the score undercounts drift in
+  exactly the cases that matter. v0.1.x shows support in the score and makes each
+  support call name the part of the brief it serves ([#35](https://github.com/swmcc/herdr-pundit/issues/35)) ([#36](https://github.com/swmcc/herdr-pundit/issues/36)).
+- **Merges hide commits.** gitlog follows first parent, so in a pull request
+  workflow a merged branch is one commit called "Merge pull request …", and a squash
+  merge collapses the same way. Rebase merges are fine. Fixing this is ([#37](https://github.com/swmcc/herdr-pundit/issues/37)).
+- **The score depends on how agents commit.** One commit or twenty for the same work
+  gives very different scores. It's a prompt to look, never a measurement ([#40](https://github.com/swmcc/herdr-pundit/issues/40)).
+- **The input is thin on purpose.** Subjects and file names keep it private but cap
+  how good the calls can be. Commit bodies are the obvious next input, because
+  they're written for people to read ([#39](https://github.com/swmcc/herdr-pundit/issues/39)).
+- **It only helps if there's a brief.** People who drift skip briefs too. Taking the
+  brief from the pull request or issue would help ([#43](https://github.com/swmcc/herdr-pundit/issues/43)).
+
+## How we'll know it works
+
+Everything tested in v0.1 is about form: a reply fits its outlets, the calls parse,
+the prompts haven't changed. None of it says whether a call is right. A system can
+pass every one of those checks and still reach the wrong conclusion.
+
+So the next milestone is an eval set, not a feature: twenty to fifty labelled cases,
+each a brief, a checkpoint chain and commits with the call a person would make, run
+against a local model and Claude with an agreement score. The plan is in
+[evals.md](evals.md). Auto mode waits for those numbers, because automating an
+unmeasured judge only automates confident wrong opinions.
 
 ## Where it goes next
 
-- **Final whistle** (v0.2): a verdict on the whole thread from the ledger. What was
-  meant, what happened and where they parted.
-- **Drift across Spaces** (v0.2): one brief, several agents, a score for each.
+In order:
+
+1. **Evals** (v0.1.x): measure the judge before trusting it ([#34](https://github.com/swmcc/herdr-pundit/issues/34)).
+2. **Honest scores** (v0.1.x): support shown and justified, merges unpacked ([#35](https://github.com/swmcc/herdr-pundit/issues/35)) ([#36](https://github.com/swmcc/herdr-pundit/issues/36)) ([#37](https://github.com/swmcc/herdr-pundit/issues/37)).
+3. **Final whistle** (v0.1.x): a verdict on the whole thread from the ledger. What
+   was meant, what happened and where they parted. The ledger and the verdict are
+   the substance. The commentary is how it gets read ([#38](https://github.com/swmcc/herdr-pundit/issues/38)).
+4. **Outside herdr** (v0.2): a CLI and a git hook, since the engine doesn't know
+   about herdr ([#42](https://github.com/swmcc/herdr-pundit/issues/42)).
+5. **Auto mode** (v0.2): a draft whenever an agent finishes, once the evals allow it ([#41](https://github.com/swmcc/herdr-pundit/issues/41)).
+6. **Drift across Spaces** (v0.2): one brief, several agents, a score for each.
 - **Invariants** (later, maybe): short rules in the brief, like "no new
   dependencies", checked against `diff --stat` and the commit subjects.
 - **Quadrant trailers** (later, maybe): read the `Quadrant:` and `Gate:` trailers

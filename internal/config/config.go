@@ -151,7 +151,7 @@ func Default() Config {
 			"claude": {
 				Name:    "claude",
 				Backend: BackendClaudeCLI,
-				Model:   "claude-opus-5-5",
+				Model:   "haiku",
 			},
 		},
 		Defaults: Defaults{Pundit: "sport", Outlets: []string{"markdown"}},

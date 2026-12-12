@@ -25,7 +25,7 @@ func TestDefaults(t *testing.T) {
 	}
 	wantModels := map[string]Model{
 		"local":  {Name: "local", Backend: "openai", BaseURL: "http://localhost:11434/v1", Model: "llama3.1:8b"},
-		"claude": {Name: "claude", Backend: "claude-cli", Model: "claude-opus-5-5"},
+		"claude": {Name: "claude", Backend: "claude-cli", Model: "haiku"},
 	}
 	if !reflect.DeepEqual(cfg.Models, wantModels) {
 		t.Errorf("models:\n got %#v\nwant %#v", cfg.Models, wantModels)
@@ -56,8 +56,8 @@ func TestBuiltInPundits(t *testing.T) {
 			if p.Icon != icon {
 				t.Errorf("icon = %q, want %q", p.Icon, icon)
 			}
-			if m.Name != "local" {
-				t.Errorf("model = %q, want the local default", m.Name)
+			if m.Name != "claude" {
+				t.Errorf("model = %q, want the claude default", m.Name)
 			}
 			if len(p.Emojis) == 0 {
 				t.Error("no emojis")

@@ -166,7 +166,7 @@ func TestChoices(t *testing.T) {
 	for _, p := range pundits {
 		names = append(names, p.Icon+" "+p.Name+" "+p.Model)
 	}
-	if got := strings.Join(names, ", "); got != "😏 sarcastic llama3.1:8b (local), 🧐 serious llama3.1:8b (local), 🎙️ sport llama3.1:8b (local)" {
+	if got := strings.Join(names, ", "); got != "😏 sarcastic haiku (claude), 🧐 serious haiku (claude), 🎙️ sport haiku (claude)" {
 		t.Errorf("pundits = %s", got)
 	}
 	if len(outlets) != 2 || outlets[0].Name != "markdown" || !outlets[0].Default || outlets[1].Default || outlets[1].Limits.Max != 140 {

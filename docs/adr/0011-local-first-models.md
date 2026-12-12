@@ -1,6 +1,6 @@
 # 0011. Local models first: OpenAI-compatible API and `claude -p`
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0013](0013-claude-by-default.md): Claude is the default model for now
 - **Date:** 2026-12-12
 
 ## Context

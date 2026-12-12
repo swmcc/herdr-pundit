@@ -26,7 +26,7 @@ got it wrong.
 ## Decision
 
 - The built-in pundits use `models.claude`: the `claude-cli` backend with `haiku`.
-  Haiku because it called every case right, it's quick, and a 140 character reply
+  Haiku because it called every case right and it's quick. A 140 character reply
   doesn't need a bigger model. `sonnet` or `opus` are one word away.
 - `models.local` stays built in, so a local pundit is one line of config.
 - This is revisited when the eval set ([#34](https://github.com/swmcc/herdr-pundit/issues/34))

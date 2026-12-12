@@ -1,7 +1,7 @@
 // Package config loads pundit.toml and the pundits.
 //
-// pundit.toml names the models, the defaults for a new thread and the Markdown
-// outlet's settings. Everything has a default, so no file at all is a working
+// pundit.toml names the models, the defaults for a new thread and the outlets'
+// settings. Everything has a default, so no file at all is a working
 // setup: a local Ollama model, the sport pundit and Markdown.
 //
 // Three pundits are built in and embedded in the binary. A file in the config
@@ -16,6 +16,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
+	"net/url"
 	"path"
 	"regexp"
 	"sort"
@@ -99,11 +101,20 @@ type Markdown struct {
 	Root string
 }
 
+// Thoughts is [outlets.thoughts]. The outlet is only there when URL is set.
+type Thoughts struct {
+	// URL is the Thoughts site, like "https://thoughts.swm.cc". It must be https,
+	// or http on a loopback address, so a token never crosses the network in the
+	// clear.
+	URL string
+}
+
 // Config is everything loaded: pundit.toml, its defaults and the pundits.
 type Config struct {
 	Models   map[string]Model
 	Defaults Defaults
 	Markdown Markdown
+	Thoughts Thoughts
 	Pundits  map[string]engine.Pundit
 }
 
@@ -159,6 +170,9 @@ type fileConfig struct {
 		Markdown struct {
 			Root *string `toml:"root"`
 		} `toml:"markdown"`
+		Thoughts struct {
+			URL *string `toml:"url"`
+		} `toml:"thoughts"`
 	} `toml:"outlets"`
 }
 
@@ -258,7 +272,37 @@ func apply(cfg *Config, data []byte) error {
 		}
 		cfg.Markdown.Root = *r
 	}
+	if u := f.Outlets.Thoughts.URL; u != nil {
+		if err := validateSiteURL(*u); err != nil {
+			return fmt.Errorf("[outlets.thoughts] url: %w", err)
+		}
+		cfg.Thoughts.URL = strings.TrimRight(*u, "/")
+	}
+	for _, o := range cfg.Defaults.Outlets {
+		if o == "thoughts" && cfg.Thoughts.URL == "" {
+			return errors.New("[defaults] outlets has thoughts, but [outlets.thoughts] has no url")
+		}
+	}
 	return nil
+}
+
+// validateSiteURL checks a Thoughts site URL: https, or http on a loopback
+// address, with no user, query or fragment.
+func validateSiteURL(raw string) error {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return errors.New("isn't a site URL like https://thoughts.example.com")
+	}
+	if u.Scheme == "https" {
+		return nil
+	}
+	if u.Scheme == "http" {
+		host := u.Hostname()
+		if ip := net.ParseIP(host); host == "localhost" || (ip != nil && ip.IsLoopback()) {
+			return nil
+		}
+	}
+	return errors.New("must use https, so your sign in never crosses the network in the clear")
 }
 
 var (

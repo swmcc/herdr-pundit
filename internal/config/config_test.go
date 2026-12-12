@@ -100,6 +100,9 @@ outlets = ["markdown", "thoughts"]
 
 [outlets.markdown]
 root = "~/notes/pundit"
+
+[outlets.thoughts]
+url = "https://thoughts.swm.cc/"
 `),
 	}, env(map[string]string{"HOME": "/home/swm", "GROQ_API_KEY": fakeKey}))
 	if err != nil {
@@ -128,6 +131,9 @@ root = "~/notes/pundit"
 	}
 	if cfg.Markdown.Root != "/home/swm/notes/pundit" {
 		t.Errorf("markdown root = %q", cfg.Markdown.Root)
+	}
+	if cfg.Thoughts.URL != "https://thoughts.swm.cc" {
+		t.Errorf("thoughts url = %q", cfg.Thoughts.URL)
 	}
 }
 
@@ -236,6 +242,14 @@ outlets = []`), "outlets is empty"},
 outlets = ["markdown", "markdown"]`), "listed twice"},
 		{"empty markdown root", config(`[outlets.markdown]
 root = ""`), "root is empty"},
+		{"thoughts over plain http", config(`[outlets.thoughts]
+url = "http://thoughts.swm.cc"`), "must use https"},
+		{"thoughts url that isn't a site", config(`[outlets.thoughts]
+url = "thoughts.swm.cc"`), "isn't a site URL"},
+		{"thoughts url with a query", config(`[outlets.thoughts]
+url = "https://thoughts.swm.cc/?token=x"`), "isn't a site URL"},
+		{"thoughts as a default with no url", config(`[defaults]
+outlets = ["markdown", "thoughts"]`), "[outlets.thoughts] has no url"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -303,5 +317,26 @@ func TestSecret(t *testing.T) {
 	}
 	if Secret("").String() != "" {
 		t.Error("an empty secret should print as empty")
+	}
+}
+
+func TestThoughtsURL(t *testing.T) {
+	tests := []struct {
+		name, url, want string
+	}{
+		{"https is kept, without a trailing slash", "https://thoughts.swm.cc/", "https://thoughts.swm.cc"},
+		{"http on localhost is fine for a local site", "http://localhost:3000", "http://localhost:3000"},
+		{"http on a loopback address is fine", "http://127.0.0.1:3000", "http://127.0.0.1:3000"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := Load(fstest.MapFS{FileName: file("[outlets.thoughts]\nurl = \"" + tt.url + "\"")}, home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.Thoughts.URL != tt.want {
+				t.Errorf("url = %q, want %q", cfg.Thoughts.URL, tt.want)
+			}
+		})
 	}
 }

@@ -1,0 +1,162 @@
+# Drift
+
+A thousand commits can each be correct while the project as a whole stops doing what
+you set out to do. Every diff passes review. Every test is green. Three weeks later
+you've a new build pipeline, a plugin system and no dark mode.
+
+That's drift, and it's what the pundit is for. The jokes are how it gets your
+attention.
+
+## Where this comes from
+
+This is the follow-up to my NIDC 2026 talk, *Getting Shit Done in Two Worlds*
+([write-up](https://swm.cc/writing/nidc-takeaway-recipes/),
+[slides](https://swm.cc/talks/nidc-2026/)). The talk was about undo: put each
+change in a 2×2 by how costly it is if wrong and how hard it is to undo, and give
+it the gate it deserves. It closed on the hole in that model:
+
+> A thousand perfectly undoable changes can add up to an architecture nobody on
+> earth can undo. … The 2×2 governs changes, not drift. Drift needs its own gate.
+
+If the talk's controls were recipes, this is the next one:
+
+| Control 7 · Detect | The drift gate |
+| --- | --- |
+| Tag | A pre-mortem for the plan, run continuously against the work |
+| Serves | Anyone whose agents commit faster than they can read |
+| Gate | Across all four quadrants. Drift doesn't care which box a change was in. |
+| Ingredients | A one-line brief, honest commit subjects, a pundit, and a human who reads the score |
+| Method | Write the brief. Let the agents work. Have the pundit call each commit for, support or drift against the brief. Change the brief on the record when the plan changes. Read the ledger when you're done. |
+| Chef's note | Every commit was reviewed. Every commit was undoable. The score still says 1 – 3. |
+
+## Why reviews and tests miss it
+
+Most checks look at one change at a time:
+
+- **Code review** asks whether this diff is good. It rarely asks whether this diff
+  is still the plan.
+- **Tests** check what you wrote down. They can't check what you meant and never
+  wrote down.
+- **Agents** judge each step against the step before. Their context fills up, the
+  original goal gets further away and they [drift more the longer they run](https://arxiv.org/abs/2505.02709).
+
+Drift is a property of the path, not of any single step. You can only see it by
+keeping the whole path and looking back along it. A pundit thread is exactly that:
+the brief, every checkpoint and every reply, in order.
+
+## What's out there already
+
+| Approach | What it catches | What it misses |
+| --- | --- | --- |
+| Per-diff intent checks ([Intent, Drift and Spotlight](https://arxiv.org/html/2607.29516v1)) | A diff that ignores the request or adds things nobody asked for | Slow drift, where every diff passes on its own |
+| Spec-driven development ([Kiro, Spec Kit, Tessl](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html)) | Code that no longer matches a written spec | Needs a full spec up front, and [specs go stale](https://dev.to/kunalsharda/spec-driven-development-with-ai-is-real-now-the-stale-spec-is-the-part-nobody-fixed-2001) |
+| Fitness functions and architecture tests ([ArchUnit](https://www.archunit.org/), [agentic entropy](https://codex.danielvaughan.com/2026/08/14/agentic-entropy-architectural-drift-coding-agents-codex-cli-conformity-seeding-spec-growth-engine-defence/)) | Broken structural rules | Anything nobody thought to write a rule for |
+| Goal-drift research ([Arike et al.](https://arxiv.org/abs/2505.02709), [coding agents](https://arxiv.org/pdf/2603.03456), [changing intent](https://arxiv.org/pdf/2609.32520)) | How and when agents lose their goal | It's measurement, not a tool you run on your project |
+
+The pundit doesn't replace any of these. It sits in the gap between them: a cheap,
+continuous, human-written brief, checked against the whole history rather than the
+latest diff.
+
+## How the pundit measures it
+
+### 1. Say what happened before judging it
+
+Before writing a reply, the pundit first describes what the new commits actually
+did, in plain words, without looking at the brief. Only then does it compare that
+description with the brief. This is the back-translation idea from the per-diff
+intent work, applied to a run of commits instead of one.
+
+Doing it in two steps stops the model reading the brief into the commits. "Add vite
+build pipeline" is not dark mode, however much the model would like to be helpful.
+
+The description is stored with the reply. Over a thread, these build up into a
+**ledger**: what actually happened, step by step, next to what was meant to.
+
+### 2. Every commit gets a call
+
+Each new commit is marked as one of:
+
+| Call | Meaning | Example against "add dark mode" |
+| --- | --- | --- |
+| **for** | Moves the brief forward | `add theme toggle` |
+| **support** | Needed housekeeping, neither for nor against | `fix flaky test` |
+| **drift** | Work the brief didn't ask for | `add vite build pipeline` |
+
+The model returns these as structured output, and the engine checks it: every new
+commit gets exactly one call, and nothing else is accepted. If the output doesn't
+parse, the pundit retries once and then drafts without a score rather than invent
+one.
+
+### 3. The score
+
+The thread keeps a running score: **BRIEF** is the number of `for` commits and
+**DRIFT** the number of `drift` commits. `support` doesn't count either way.
+
+```
+BRIEF 1 – 3 DRIFT · 40'
+```
+
+The minutes are time since the brief. The score is shown in the draft popup, written
+to the Markdown outlet and given to the pundit, so a sport pundit can call a 1 – 3
+scoreline for what it is. It is never posted on its own: outlets get the reply,
+the score is context.
+
+The score is deliberately crude. It counts commits, not lines, because a one-line
+commit can be the whole point and a thousand-line one can be a rename. It's a prompt
+to look, not a metric to manage.
+
+### 4. Always against the brief, never just the last checkpoint
+
+Checkpoints are where drift hides. Each one looks reasonable next to the one before:
+
+```
+🌙 Brief:      dark mode, one hour
+🙋 Checkpoint: theme toggle next
+🙋 Checkpoint: the toggle needs a settings page
+🙋 Checkpoint: settings need a user model
+🙋 Checkpoint: users need auth
+```
+
+Every step follows from the last. The last one has nothing to do with the first.
+
+So every commit is called against the **brief**, with the latest checkpoint as
+extra context. When you post a checkpoint, the pundit also says whether the
+checkpoint itself still serves the brief. A checkpoint that doesn't is flagged as
+it's posted, before any work is done on it.
+
+### 5. Changing your mind isn't drift
+
+Plans change for good reasons. If you decide auth really is the job now, run
+**Pundit: change the brief**. The old brief stays in the thread, the new one is
+posted in your words and marked 🔄, and the score starts again from that point.
+
+That's the line between drift and a decision: a decision is written down by you,
+on the record, before the work.
+
+## What it can't do
+
+- **It can't tell you the code works.** It sees commit subjects and `git diff
+  --stat`, not the code. Commit 1,000 may still be broken. That's what tests and
+  review are for.
+- **It's only as good as your commit subjects.** "wip" and "fix" give it nothing.
+  Agents usually write better subjects than people do, which helps.
+- **It's only as good as the brief.** "Improve things" can't drift because it never
+  pointed anywhere.
+- **Small models misjudge.** Every call is visible in the draft, and you can
+  override a call before approving.
+
+## Where it goes next
+
+- **Final whistle** (v0.2): a verdict on the whole thread from the ledger. What was
+  meant, what happened and where they parted.
+- **Drift across Spaces** (v0.2): one brief, several agents, a score for each.
+- **Invariants** (later, maybe): short rules in the brief, like "no new
+  dependencies", checked against `diff --stat` and the commit subjects.
+- **Quadrant trailers** (later, maybe): read the `Quadrant:` and `Gate:` trailers
+  from the talk's control 5, so a drift commit in the costly, hard-to-undo corner is
+  called louder than one in let-it-run.
+
+See [ADR 0004](adr/0004-judge-against-the-brief.md),
+[ADR 0005](adr/0005-describe-before-judging.md) and
+[ADR 0006](adr/0006-drift-score-counts-commits.md) for the reasoning behind these
+choices.

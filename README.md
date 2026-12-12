@@ -4,12 +4,12 @@
   <img src="docs/hero.jpg" alt="Pundit: you set the brief, the pundit has opinions. A live commentary thread scoring a dark mode session, brief 1, drift 3" width="100%">
 </p>
 
-**A commentator for your coding sessions. You set the brief, your agents do the work and the pundit has opinions.**
+**A commentator for your coding sessions. You set the brief, your agents do the work and the pundit has opinions, mostly about drift.**
 
 A [herdr](https://herdr.dev) plugin. Start a thread with what you're about to build,
 pick a pundit, then get on with it. Whenever you ask, the pundit looks at what's
-been committed since it last spoke, compares it with what you said you'd do and
-drafts a reply in character. You approve it, edit it or bin it. Approved replies go
+been committed since it last spoke, compares it with what you said you'd do, keeps
+score and drafts a reply in character. You approve it, edit it or bin it. Approved replies go
 to a Markdown file, to [Thoughts](https://github.com/swmcc/thoughts) or anywhere else someone
 has written an outlet for.
 
@@ -28,30 +28,82 @@ has written an outlet for.
 
 ## Why
 
-Agents write a lot of code very quickly, and it's easy to lose track of whether any
-of it is what you set out to do. You said "dark mode, one hour", and three hours
-later you've a new build pipeline and no dark mode.
+A thousand commits can each be correct while the project as a whole stops doing
+what you set out to do. Every diff passes review and every test is green. Three
+weeks later you've a new build pipeline, a plugin system and no dark mode.
 
-The pundit notices. Mostly it's for fun. Pick the sarcastic one and it's a heckler
-with a good memory. Pick the serious one and it's a reviewer that keeps asking
-whether this is still the brief. Either way you end up with a timestamped log of
-what you meant to do and what actually happened, which is handy when you come to
-write about it.
+That's drift. Reviews and tests look at one change at a time, so they can't see it.
+Agents judge each step against the step before, so they walk straight into it.
+Drift is a property of the path, not of any single step, and you only see it by
+looking back along the whole path.
 
-It isn't a commit-to-social-media bot. Those exist and they summarise. The pundit
-judges the work against the brief, in a voice you chose, in a thread you started.
+A pundit thread is that path: your brief, your checkpoints and every reply, in
+order. Each commit gets called against the brief: **for** it, **support**, or
+**drift**. The thread keeps score.
+
+```
+BRIEF 1 – 3 DRIFT · 40'
+```
+
+Mostly it's for fun. Pick the sarcastic one and it's a heckler with a good memory.
+Pick the serious one and it's a reviewer that keeps asking whether this is still the
+brief. Either way you end up with a timestamped ledger of what you meant to do and
+what actually happened, which is handy when you come to write about it.
+
+It isn't a commit-to-social-media bot. Those summarise. The pundit judges the work
+against the brief, in a voice you chose, in a thread you started. More on how in
+[docs/drift.md](docs/drift.md).
+
+## Where this comes from: the drift gate
+
+At [NIDC 2026](https://nidevconf.com/) I gave a talk called *Getting Shit Done in
+Two Worlds*. The [companion write-up](https://swm.cc/writing/nidc-takeaway-recipes/)
+and the [slides](https://swm.cc/talks/nidc-2026/) cover the model behind it:
+**govern the undo, not the headcount.** Judge each change on two questions, how bad
+it is if it's wrong and how hard it is to undo, and put the gate where the answer
+says.
+
+The talk ends by admitting where that model breaks:
+
+> The 2×2 judges each change on its own. But a thousand perfectly undoable changes
+> can add up to an architecture nobody on earth can undo. Every change was
+> reversible. The mess isn't.
+>
+> So the 2×2 governs changes, not drift. Drift needs its own gate.
+
+The pundit is a go at that gate. The talk's six controls work per change. This
+one works on the path:
+
+| | The 2×2 | The pundit |
+| --- | --- | --- |
+| Looks at | One change | The whole thread since the brief |
+| Asks | How bad if wrong? How hard to undo? | Is this still what we meant to build? |
+| Gate | Let it run … put a human in the way | A draft, a score and a human who reads them |
+| Control type | Prevent, detect or correct | Detect |
+
+In the talk, the drift gate was a senior engineer asking, on a schedule, "would we
+build it this way today?" The pundit doesn't replace that person. It makes sure the
+question gets asked while the work is happening, instead of three weeks later.
 
 ## What you get (v0.1)
 
 - **A brief.** The root of every thread is your own words about what you're about
   to do.
+- **A drift score.** Every commit is called for the brief, support or drift. The
+  score is always against the brief, never just the latest checkpoint, so slow
+  drift shows up.
+- **A ledger.** Before judging, the pundit writes down what the commits actually
+  did without looking at the brief. Those notes build into a record of what really
+  happened.
 - **Pundits.** Each one is a persona with its own voice, emojis and model. Three
   ship with the plugin and you can add your own.
 - **Instructions on the side.** Tell the pundit what to focus on in a popup. Your
   agent never sees these and your prompt to the agent never goes through the
   pundit. Two separate channels.
 - **Checkpoints.** Say what you're about to do next, on the record. The pundit
-  holds you to it.
+  holds you to it, and tells you if the checkpoint itself has wandered off the brief.
+- **Changing your mind isn't drift.** Change the brief on the record and the score
+  starts again.
 - **Drafts, always.** Nothing is posted until you press a key.
 - **Local by default.** Any OpenAI-compatible endpoint works, so Ollama, LM Studio
   or llama.cpp on your own machine cost nothing and nothing about your code leaves
@@ -110,19 +162,28 @@ ollama pull llama3.1:8b
    ╰───────────────────────────────────────────────────────────╯
    ```
 
-4. The draft appears:
+4. The draft appears, with the score and the call for each new commit:
 
    ```
+   BRIEF 0 – 2 DRIFT · 25'
+     drift    a41c9e2  add vite build pipeline
+     support  e9f20aa  bump deps
+     drift    7be03d1  refactor layout partials
+
    🎙️ Three commits in and not a single colour touched! The crowd is restless ⚽
 
-   [a] approve   [e] edit   [r] try again   [s] skip
+   [a] approve   [e] edit   [c] change a call   [r] try again   [s] skip
    ```
 
    Press `a` and it goes to every outlet the thread uses.
 
 5. Before the next bit of work, run **Pundit: checkpoint** and say what you're
-   about to do. It's posted as a reply in your words, marked 🙋, and the pundit
-   judges what follows against it as well as the brief.
+   about to do. It's posted as a reply in your words, marked 🙋. If the
+   checkpoint doesn't serve the brief, the pundit says so before you start.
+
+6. If the plan really has changed, run **Pundit: change the brief**. The new brief
+   is posted marked 🔄 and the score starts again. That's the difference between
+   a decision and drift: you wrote it down first.
 
 To bind the actions to keys:
 
@@ -142,6 +203,7 @@ description = "pundit: have your say"
 | **Pundit: start a thread** | Write the brief, pick a pundit and outlets, post the root |
 | **Pundit: have your say** | Optional instruction, then draft a reply now |
 | **Pundit: checkpoint** | Post what you're about to do next, in your words |
+| **Pundit: change the brief** | Replace the brief on the record and restart the score |
 | **Pundit: drafts** | Approve, edit, retry or skip waiting drafts |
 | **Pundit: end the thread** | Stop the thread for this Space |
 
@@ -149,13 +211,21 @@ In v0.1 a Space has at most one thread and a thread belongs to one Space.
 
 ## What the pundit sees
 
-For each draft, and nothing else:
+Each draft takes two steps.
+
+**Describe.** The model sees only the subjects of new commits since the last reply
+and `git diff --stat`. Not the brief. It writes down what actually happened. Doing
+this blind stops it reading the brief into the commits.
+
+**Judge.** The model sees, and nothing else:
 
 1. The pundit's persona prompt and its emojis
 2. The brief and the latest checkpoint
 3. Your standing instruction, plus a one-off if you gave one
-4. The thread so far
-5. The subjects of new commits since its last reply, and `git diff --stat`
+4. The thread so far, with the ledger and the score
+5. The description from the first step, the commit subjects and `git diff --stat`
+
+It returns a call for each commit and the reply.
 
 It never sees pane output, terminal scrollback, full diffs or your prompts to the
 agent. Commit subjects and file names are already written for other people to read.
@@ -215,6 +285,32 @@ model   = "claude-opus-5-5"
 
 API keys come from environment variables named in the config, never from the file
 itself.
+
+## Drift
+
+The short version, with the full reasoning in [docs/drift.md](docs/drift.md):
+
+| Call | Meaning | Against "add dark mode" |
+| --- | --- | --- |
+| **for** | Moves the brief forward | `add theme toggle` |
+| **support** | Needed housekeeping | `fix flaky test` |
+| **drift** | Work the brief didn't ask for | `add vite build pipeline` |
+
+- **The score is for and drift commits since the brief.** Support counts for
+  neither. It counts commits, not lines, because size doesn't say whether something
+  is the point.
+- **Always against the brief.** Checkpoints are where drift hides: each looks fine
+  next to the last, and five later you're building auth. See
+  [ADR 0004](docs/adr/0004-judge-against-the-brief.md).
+- **Calls are checked in code.** Every new commit gets exactly one call or there's
+  no score. The pundit never guesses one.
+- **You can overrule it.** Change any call in the draft before approving.
+- **It's a prompt to look, not a metric.** Split your commits to game it and the
+  sarcastic pundit will notice.
+
+It can't tell you the code works. It sees subjects and file names, not code. Tests
+and review do that job. The pundit does the one they can't: noticing you've stopped
+building what you meant to.
 
 ## The rules every reply follows
 
@@ -316,6 +412,8 @@ internal/gitlog/       commits and diff stats since a ref
 internal/store/        thread state on disk
 ```
 
+Why it's built this way is recorded in [docs/adr](docs/adr/).
+
 **The engine knows nothing about herdr, git, models or outlets.** It takes plain
 values in and gives plain values out. A test fails the build if `internal/engine`
 imports any of the other packages. That keeps the interesting logic easy to test
@@ -364,7 +462,8 @@ before every push.
 - **Read your code.** It sees `diff --stat`, not the diff. That's deliberate.
 - **Post on its own.** Not in v0.1.
 - **Delete posts.** Outlets publish, they don't take things back. Use the site.
-- **Replace code review.** The serious pundit is a nudge, not a reviewer.
+- **Replace code review or tests.** It can tell you you've drifted, not that the
+  code works.
 
 ## Roadmap
 
@@ -375,8 +474,10 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [ ] Prove what herdr passes to a `workspace` action (Space id, cwd) and whether popups can return a value
 - [ ] Project skeleton, manifest, Makefile and CI
 - [ ] The engine boundary test
-- [ ] Engine: threads, briefs and checkpoints
-- [ ] Engine: building the prompt, with golden files
+- [ ] Engine: threads, briefs, checkpoints and changing the brief
+- [ ] Engine: drift calls, validation and the score
+- [ ] Engine: the describe and judge prompts, with golden files
+- [ ] Engine: the ledger
 - [ ] Engine: the reply rules, fuzzed
 - [ ] `gitlog`: commits and diff stats since the last reply
 - [ ] `Backend` interface and `backendtest`
@@ -386,7 +487,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [ ] `markdown` outlet
 - [ ] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
 - [ ] Built-in pundits: sport, sarcastic and serious
-- [ ] Popups: start, have your say, checkpoint and drafts
+- [ ] Popups: start, have your say, checkpoint, change the brief and drafts
 - [ ] CONTRIBUTING.md, with a worked example of adding an outlet
 - [ ] Release binaries and checksums
 - [ ] Release v0.1
@@ -397,13 +498,18 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [ ] Auto mode: a draft each time an agent in the Space finishes, with a rate limit
 - [ ] One thread across several Spaces, with a branch per Space
 - [ ] A pundit per Space, so a thread can have a commentary team
-- [ ] **Pundit: final whistle**, a verdict on the brief across the whole thread
+- [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger
+- [ ] A drift score per Space when one brief spans several agents
 - [ ] Show the pundit beside the Space in the sidebar
 
 ### v0.3 · More voices
 
 - [ ] **Pundit: comment on this**, for selected text, always as a draft
 - [ ] More built-in pundits
+- [ ] Invariants: short rules in the brief, like "no new dependencies", checked
+  against the diff stat
+- [ ] Read the `Quadrant:` and `Gate:` trailers from the NIDC talk's control 5, and
+  call drift louder in the hard-to-undo corners
 - [ ] 🙋 Help wanted: a Bluesky outlet
 - [ ] 🙋 Help wanted: a Mastodon outlet
 

@@ -1,0 +1,444 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/swmcc/herdr-pundit/internal/engine"
+)
+
+var t0 = time.Date(2026, 12, 12, 20, 0, 0, 0, time.UTC)
+
+// fixtureThread is what testdata/thread_v1.json holds. Every field is set, so a
+// field the format forgets shows up as a difference.
+func fixtureThread() engine.Thread {
+	toggle := engine.Commit{Hash: "a1b2c3d", Subject: "add theme toggle", When: t0.Add(10 * time.Minute)}
+	vite := engine.Commit{Hash: "e4f5a6b", Subject: "add vite build pipeline", When: t0.Add(20 * time.Minute)}
+	return engine.Thread{
+		ID:          "t-0001",
+		Repo:        "/Users/swm/Code/swm.cc",
+		Space:       "swm.cc",
+		Pundit:      "sport",
+		Outlets:     []string{"markdown", "thoughts"},
+		Instruction: "Keep it short.",
+		Entries: []engine.Entry{
+			{Kind: engine.KindBrief, Text: "🌙 Adding dark mode to swm.cc tonight.", At: t0, Head: "0000aaa"},
+			{
+				Kind:        engine.KindReply,
+				Text:        "🎙️ A toggle, then a build pipeline nobody asked for 🟥",
+				At:          t0.Add(25 * time.Minute),
+				Head:        "e4f5a6b",
+				Pundit:      "sport",
+				Calls:       []engine.CommitCall{{Commit: toggle, Call: engine.CallFor}, {Commit: vite, Call: engine.CallDrift}},
+				Description: "Added a theme toggle, then a Vite build pipeline.",
+				Refs:        map[string]string{"markdown": "swm.cc.md#3", "thoughts": "thoughts:Qgra5yV0CQHw"},
+			},
+			{
+				Kind:     engine.KindCheckpoint,
+				Text:     "🙋 Checkpoint: rewriting the router next.",
+				At:       t0.Add(30 * time.Minute),
+				Head:     "e4f5a6b",
+				OffBrief: true,
+				Verdict:  "The router isn't dark mode.",
+			},
+		},
+		Ended: true,
+	}
+}
+
+func fixtureDraft() Draft {
+	return Draft{
+		ID:       "d1e2f3",
+		ThreadID: "t-0001",
+		Entry: engine.Entry{
+			Kind:   engine.KindReply,
+			Text:   "🎙️ A CSS variable! Scenes! 🏆",
+			At:     t0.Add(40 * time.Minute),
+			Head:   "c0ffee1",
+			Pundit: "sport",
+			Calls: []engine.CommitCall{{
+				Commit: engine.Commit{Hash: "c0ffee1", Subject: "use a CSS variable for the background", When: t0.Add(35 * time.Minute)},
+				Call:   engine.CallFor,
+			}},
+			Description: "Moved the background colour into a CSS variable.",
+		},
+		Batch: engine.Batch{
+			Commits: []engine.Commit{{Hash: "c0ffee1", Subject: "use a CSS variable for the background", When: t0.Add(35 * time.Minute)}},
+			Stat: []engine.FileStat{
+				{Path: "assets/site.css", Added: 3, Deleted: 1},
+				{Path: "assets/moon.png", Binary: true},
+			},
+			From: "e4f5a6b",
+			To:   "c0ffee1",
+		},
+		Score:    "for 2 · drift 1",
+		Created:  t0.Add(41 * time.Minute),
+		Attempts: 2,
+	}
+}
+
+// TestFormatIsLocked checks the on-disk format against the fixtures both ways. If
+// it fails because you changed the format on purpose, bump formatVersion, keep
+// reading the old version and add a new fixture beside the old one.
+func TestFormatIsLocked(t *testing.T) {
+	tests := []struct {
+		name    string
+		fixture string
+		encode  func() ([]byte, error)
+		decode  func([]byte) (any, error)
+		want    any
+	}{
+		{
+			name:    "thread",
+			fixture: "thread_v1.json",
+			encode:  func() ([]byte, error) { return encodeThread(fixtureThread()) },
+			decode:  func(b []byte) (any, error) { return decodeThread(b) },
+			want:    fixtureThread(),
+		},
+		{
+			name:    "draft",
+			fixture: "draft_v1.json",
+			encode:  func() ([]byte, error) { return encodeDraft(fixtureDraft()) },
+			decode:  func(b []byte) (any, error) { return decodeDraft(b) },
+			want:    fixtureDraft(),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			want, err := os.ReadFile(filepath.Join("testdata", tt.fixture))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := tt.encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != string(want) {
+				t.Errorf("encoding no longer matches testdata/%s:\n%s", tt.fixture, got)
+			}
+			decoded, err := tt.decode(want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(decoded, tt.want) {
+				t.Errorf("decoding testdata/%s:\n got %#v\nwant %#v", tt.fixture, decoded, tt.want)
+			}
+		})
+	}
+}
+
+// TestFormatCoversEngineTypes fails when an engine type gains or loses a field, so
+// the format in format.go is updated to match instead of silently dropping it.
+func TestFormatCoversEngineTypes(t *testing.T) {
+	tests := []struct {
+		typ  any
+		want string
+	}{
+		{engine.Thread{}, "ID Repo Space Pundit Outlets Instruction Entries Ended"},
+		{engine.Entry{}, "Kind Text At Head Pundit Calls Description OffBrief Verdict Refs"},
+		{engine.CommitCall{}, "Commit Call"},
+		{engine.Commit{}, "Hash Subject When"},
+		{engine.FileStat{}, "Path Added Deleted Binary"},
+		{engine.Batch{}, "Commits Stat From To"},
+	}
+	for _, tt := range tests {
+		typ := reflect.TypeOf(tt.typ)
+		t.Run(typ.Name(), func(t *testing.T) {
+			var names []string
+			for i := 0; i < typ.NumField(); i++ {
+				names = append(names, typ.Field(i).Name)
+			}
+			if got := strings.Join(names, " "); got != tt.want {
+				t.Errorf("engine.%s fields are now %q, the store maps %q. Update format.go and the fixtures",
+					typ.Name(), got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDecodeRefuses(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want string
+	}{
+		{"a newer format", `{"version": 2, "id": "x"}`, "newer pundit"},
+		{"no version", `{"id": "x"}`, "no format version"},
+		{"not JSON", `🎙️`, "not a pundit file"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := decodeThread([]byte(tt.data)); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("decodeThread: err = %v, want it to mention %q", err, tt.want)
+			}
+			if _, err := decodeDraft([]byte(tt.data)); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("decodeDraft: err = %v, want it to mention %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func openStore(t *testing.T) (*Store, string) {
+	t.Helper()
+	root := filepath.Join(t.TempDir(), "state")
+	s, err := Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s, root
+}
+
+func TestThreads(t *testing.T) {
+	ctx := context.Background()
+	s, root := openStore(t)
+	want := fixtureThread()
+
+	if _, found, err := s.Load(ctx, want.Repo); err != nil || found {
+		t.Fatalf("Load before Save: found %v, err %v", found, err)
+	}
+	if err := s.Save(ctx, want); err != nil {
+		t.Fatal(err)
+	}
+	got, found, err := s.Load(ctx, want.Repo+"/")
+	if err != nil || !found {
+		t.Fatalf("Load after Save with a trailing slash: found %v, err %v", found, err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Load:\n got %#v\nwant %#v", got, want)
+	}
+
+	other, found, err := s.Load(ctx, "/Users/swm/Code/somewhere-else")
+	if err != nil || found {
+		t.Errorf("another Space sees a thread: %#v, err %v", other, err)
+	}
+
+	checkPerms(t, root)
+}
+
+func TestUpdate(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openStore(t)
+	repo := "/Users/swm/Code/herdr-pundit"
+
+	got, err := s.Update(ctx, repo, func(th *engine.Thread) error {
+		if th.ID != "" || th.Repo != repo {
+			t.Errorf("a new thread should come in empty with Repo set, got %#v", th)
+		}
+		th.ID = "t-1"
+		th.Entries = append(th.Entries, engine.Entry{Kind: engine.KindBrief, Text: "Ship it", At: t0})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ID != "t-1" || len(got.Entries) != 1 {
+		t.Errorf("Update returned %#v", got)
+	}
+
+	boom := errors.New("changed my mind")
+	if _, err := s.Update(ctx, repo, func(th *engine.Thread) error {
+		th.Ended = true
+		return boom
+	}); !errors.Is(err, boom) {
+		t.Errorf("err = %v, want fn's error", err)
+	}
+	if th, _, _ := s.Load(ctx, repo); th.Ended {
+		t.Error("a failed Update was saved")
+	}
+
+	if _, err := s.Update(ctx, repo, func(th *engine.Thread) error {
+		th.Repo = "/elsewhere"
+		return nil
+	}); err == nil {
+		t.Error("Update let fn move the thread to another directory")
+	}
+}
+
+// TestUpdateIsSerialised runs many Updates at once. Without the lock, appends are
+// lost when two load the same version and both save.
+func TestUpdateIsSerialised(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openStore(t)
+	repo := "/Users/swm/Code/busy"
+	const n = 20
+
+	var wg sync.WaitGroup
+	errs := make(chan error, n)
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			// A second Store on the same root, like a second popup.
+			other, err := Open(s.root)
+			if err != nil {
+				errs <- err
+				return
+			}
+			_, err = other.Update(ctx, repo, func(th *engine.Thread) error {
+				th.Entries = append(th.Entries, engine.Entry{Kind: engine.KindCheckpoint, Text: fmt.Sprint(i), At: t0})
+				return nil
+			})
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	th, _, err := s.Load(ctx, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(th.Entries) != n {
+		t.Errorf("got %d entries, want %d: updates were lost", len(th.Entries), n)
+	}
+}
+
+func TestLockHonoursContext(t *testing.T) {
+	s, _ := openStore(t)
+	repo := "/Users/swm/Code/locked"
+	held, err := lock(context.Background(), s.threadLock(repo), exclusive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if _, _, err := s.Load(ctx, repo); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("Load while locked: err = %v, want the context's deadline", err)
+	}
+}
+
+func TestDrafts(t *testing.T) {
+	ctx := context.Background()
+	s, root := openStore(t)
+
+	if ds, err := s.Drafts(ctx, "t-0001"); err != nil || len(ds) != 0 {
+		t.Fatalf("Drafts before any: %v, %v", ds, err)
+	}
+
+	later := fixtureDraft()
+	saved, err := s.SaveDraft(ctx, later)
+	if err != nil {
+		t.Fatal(err)
+	}
+	earlier := fixtureDraft()
+	earlier.ID = ""
+	earlier.Created = t0
+	earlier.Attempts = 1
+	earlier, err = s.SaveDraft(ctx, earlier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if earlier.ID == "" {
+		t.Fatal("SaveDraft didn't fill in the ID")
+	}
+	if _, err := s.SaveDraft(ctx, Draft{ThreadID: "t-0002", ID: "elsewhere", Created: t0}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.Drafts(ctx, "t-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, []Draft{earlier, saved}) {
+		t.Errorf("Drafts, oldest first:\n got %#v\nwant %#v", got, []Draft{earlier, saved})
+	}
+
+	if err := s.DeleteDraft(ctx, "t-0001", earlier.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteDraft(ctx, "t-0001", earlier.ID); err != nil {
+		t.Errorf("deleting twice: %v", err)
+	}
+	got, err = s.Drafts(ctx, "t-0001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].ID != saved.ID {
+		t.Errorf("after delete: %#v", got)
+	}
+
+	checkPerms(t, root)
+}
+
+func TestDraftIDsArePlainNames(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openStore(t)
+	for _, id := range []string{"../escape", "a/b", ".hidden", strings.Repeat("x", 65)} {
+		if _, err := s.SaveDraft(ctx, Draft{ID: id, ThreadID: "t"}); err == nil {
+			t.Errorf("SaveDraft accepted ID %q", id)
+		}
+		if err := s.DeleteDraft(ctx, "t", id); err == nil {
+			t.Errorf("DeleteDraft accepted ID %q", id)
+		}
+	}
+	if _, err := s.SaveDraft(ctx, Draft{ID: "ok"}); err == nil {
+		t.Error("SaveDraft accepted a draft with no thread")
+	}
+}
+
+func TestRefusesEmptyKeys(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openStore(t)
+	if _, err := Open(""); err == nil {
+		t.Error("Open accepted no root")
+	}
+	if err := s.Save(ctx, engine.Thread{ID: "x"}); err == nil {
+		t.Error("Save accepted a thread with no Repo")
+	}
+	if _, _, err := s.Load(ctx, ""); err == nil {
+		t.Error("Load accepted no Repo")
+	}
+	if _, err := s.Update(ctx, "", func(*engine.Thread) error { return nil }); err == nil {
+		t.Error("Update accepted no Repo")
+	}
+}
+
+// checkPerms makes sure nothing under root is readable by anyone else, and no
+// temp files were left behind.
+func checkPerms(t *testing.T, root string) {
+	t.Helper()
+	var seen []string
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		want := os.FileMode(filePerm)
+		if d.IsDir() {
+			want = dirPerm
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Errorf("%s is %o, want %o", path, got, want)
+		}
+		if strings.HasPrefix(d.Name(), ".tmp-") {
+			t.Errorf("temp file left behind: %s", path)
+		}
+		seen = append(seen, path)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(seen)
+	if len(seen) < 3 {
+		t.Errorf("expected files under %s, saw %v", root, seen)
+	}
+}

@@ -37,7 +37,7 @@ var (
 	// ErrNoThread means the Space has no live thread.
 	ErrNoThread = errors.New("this Space has no thread yet. Start one with Pundit: start a thread")
 	// ErrLiveThread means the Space already has a thread. v0.1 has one per Space.
-	ErrLiveThread = errors.New("this Space already has a thread. End it with Pundit: end the thread before starting another")
+	ErrLiveThread = errors.New("this Space already has a thread. Run Pundit: start a thread again to end it or throw it away")
 	// ErrNothingNew means there are no commits since the pundit last spoke.
 	ErrNothingNew = errors.New("nothing new has been committed since the pundit last spoke")
 	// ErrNothingToSay means the pundit looked and decided to keep quiet.

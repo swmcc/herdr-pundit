@@ -13,10 +13,12 @@ impossible to move.
 ## Decision
 
 `internal/engine` takes plain values and returns plain values. It doesn't import
-any other `internal/` package, `net/http`, `os` or `os/exec`, and it never calls
-`time.Now`. Time is passed in.
+any other `internal/` package, `net/http`, `os` or `os/exec`. It never calls
+`time.Now`. Time is passed in. Its one third party import is
+`github.com/rivo/uniseg`, because counting graphemes is part of the reply rules and
+the standard library can't do it.
 
-A test in `internal/engine` reads the package with `go/packages` and fails if a
+A test in `internal/engine` parses the package with `go/parser` and fails if a
 forbidden import or a call to `time.Now` appears. The boundary is a test, not a convention.
 
 ## Consequences

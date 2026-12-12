@@ -5,14 +5,14 @@
 
 ## Context
 
-The more the pundit sees, the better it can judge, and the more it can leak. Its
+The more the pundit sees, the better it can judge. It can also leak more. Its
 replies go to public outlets. Its model may be remote. Terminal output contains
 tokens, paths and customer data. Diffs contain code you haven't published.
 
 ## Decision
 
 For each draft the pundit sees only: its persona, the brief and latest checkpoint,
-your instructions, the thread so far, and the subjects of new commits with
+your instructions, the thread so far and the subjects of new commits with
 `git diff --stat`. Never pane output, scrollback, full diffs or your prompts to
 the agent.
 

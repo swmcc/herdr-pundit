@@ -25,9 +25,9 @@ If the talk's controls were recipes, this is the next one:
 | Tag | A pre-mortem for the plan, run continuously against the work |
 | Serves | Anyone whose agents commit faster than they can read |
 | Gate | Across all four quadrants. Drift doesn't care which box a change was in. |
-| Ingredients | A one-line brief, honest commit subjects, a pundit, and a human who reads the score |
+| Ingredients | A one-line brief, honest commit subjects, a pundit and a human who reads the score |
 | Method | Write the brief. Let the agents work. Have the pundit call each commit for, support or drift against the brief. Change the brief on the record when the plan changes. Read the ledger when you're done. |
-| Chef's note | Every commit was reviewed. Every commit was undoable. The score still says 1 – 3. |
+| Chef's note | Every commit was reviewed. Every commit was undoable. The score still says 1-3. |
 
 ## Why reviews and tests miss it
 
@@ -49,7 +49,7 @@ the brief, every checkpoint and every reply, in order.
 | Approach | What it catches | What it misses |
 | --- | --- | --- |
 | Per-diff intent checks ([Intent, Drift and Spotlight](https://arxiv.org/html/2607.29516v1)) | A diff that ignores the request or adds things nobody asked for | Slow drift, where every diff passes on its own |
-| Spec-driven development ([Kiro, Spec Kit, Tessl](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html)) | Code that no longer matches a written spec | Needs a full spec up front, and [specs go stale](https://dev.to/kunalsharda/spec-driven-development-with-ai-is-real-now-the-stale-spec-is-the-part-nobody-fixed-2001) |
+| Spec-driven development ([Kiro, Spec Kit and Tessl](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html)) | Code that no longer matches a written spec | Needs a full spec up front, and [specs go stale](https://dev.to/kunalsharda/spec-driven-development-with-ai-is-real-now-the-stale-spec-is-the-part-nobody-fixed-2001) |
 | Fitness functions and architecture tests ([ArchUnit](https://www.archunit.org/), [agentic entropy](https://codex.danielvaughan.com/2026/08/14/agentic-entropy-architectural-drift-coding-agents-codex-cli-conformity-seeding-spec-growth-engine-defence/)) | Broken structural rules | Anything nobody thought to write a rule for |
 | Goal-drift research ([Arike et al.](https://arxiv.org/abs/2505.02709), [coding agents](https://arxiv.org/pdf/2603.03456), [changing intent](https://arxiv.org/pdf/2609.32520)) | How and when agents lose their goal | It's measurement, not a tool you run on your project |
 
@@ -93,11 +93,11 @@ The thread keeps a running score: **BRIEF** is the number of `for` commits and
 **DRIFT** the number of `drift` commits. `support` doesn't count either way.
 
 ```
-BRIEF 1 – 3 DRIFT · 40'
+BRIEF 1-3 DRIFT · 40'
 ```
 
 The minutes are time since the brief. The score is shown in the draft popup, written
-to the Markdown outlet and given to the pundit, so a sport pundit can call a 1 – 3
+to the Markdown outlet and given to the pundit, so a sport pundit can call a 1-3
 scoreline for what it is. It is never posted on its own: outlets get the reply,
 the score is context.
 

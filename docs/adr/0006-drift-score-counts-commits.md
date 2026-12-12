@@ -6,7 +6,7 @@
 ## Context
 
 A drift score makes drift visible at a glance, and it's the joke the sport pundit
-has been waiting for: `BRIEF 1 – 3 DRIFT`. It needs to be something a small local
+has been waiting for: `BRIEF 1-3 DRIFT`. It needs to be something a small local
 model can produce reliably, and something you can check by eye.
 
 ## Decision
@@ -31,7 +31,7 @@ model can produce reliably, and something you can check by eye.
 
 ## Alternatives considered
 
-- **A 0–100 drift percentage.** It looks precise, isn't, and small models give
+- **A 0 to 100 drift percentage.** It looks precise but isn't. Small models give
   different numbers each run.
 - **Weight by lines changed.** It rewards renames and punishes one-line fixes.
 - **Embedding distance between brief and commits.** It's cheap and opaque, and you

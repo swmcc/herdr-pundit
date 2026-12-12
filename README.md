@@ -15,8 +15,8 @@ has written an outlet for.
 
 > **Status: building v0.1.** This README was written before the code and is still
 > the spec. The engine, the backends, the Markdown and Thoughts outlets, the store,
-> the built-in pundits and the popups are built and tested, and the popups work from
-> a local checkout (`make link`). There's no release yet. Nothing has been measured
+> the built-in pundits and the popups are built and tested, but the popups haven't
+> been tried by hand in herdr yet. There's no release yet. Nothing has been measured
 > against real judgements yet either: that's the next milestone,
 > [v0.1.x](#v01x--calibrate). Opinions on the design are very welcome.
 

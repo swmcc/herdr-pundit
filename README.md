@@ -508,7 +508,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] The engine boundary test
 - [x] Engine: threads, briefs, checkpoints and changing the brief
 - [x] Engine: drift calls, validation and the score
-- [ ] Engine: the describe and judge prompts, with golden files
+- [x] Engine: the describe and judge prompts, with golden files
 - [x] Engine: the ledger
 - [ ] Engine: the reply rules, fuzzed
 - [ ] `gitlog`: commits and diff stats since the last reply

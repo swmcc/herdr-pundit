@@ -125,9 +125,11 @@ func CheckReply(text string, p Pundit, limits []Limits) (string, []Violation) {
 
 	for _, l := range distinctLimits(limits) {
 		if n := Length(reply, l.Count); n > l.Max {
-			detail := fmt.Sprintf("The reply is %d characters and the limit is %d. Make it shorter.", n, l.Max)
+			// Models are poor at counting, so the target leaves them a margin.
+			shorter := fmt.Sprintf("Cut at least %d characters, so aim for %d or fewer.", n-l.Max, l.Max*4/5)
+			detail := fmt.Sprintf("The reply is %d characters and the limit is %d. %s", n, l.Max, shorter)
 			if l.Count == CodePoints {
-				detail = fmt.Sprintf("The reply is %d characters and the limit is %d, counting each part of an emoji separately. Make it shorter.", n, l.Max)
+				detail = fmt.Sprintf("The reply is %d characters and the limit is %d, counting each part of an emoji separately. %s", n, l.Max, shorter)
 			}
 			vs = append(vs, Violation{RuleLength, detail})
 		}

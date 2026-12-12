@@ -369,3 +369,41 @@ func mustReply(t *testing.T, th *Thread, e Entry) {
 		t.Fatal(err)
 	}
 }
+
+func TestReanchor(t *testing.T) {
+	tests := []struct {
+		name    string
+		build   func(*Thread)
+		wantErr error
+	}{
+		{"a new thread moves the brief's head", func(*Thread) {}, nil},
+		{"it moves the latest reply's head", func(th *Thread) { mustReply(t, th, replyEntry("c1c1c1c", atMinute(5))) }, nil},
+		{
+			"a checkpoint after a reply is passed over",
+			func(th *Thread) {
+				mustReply(t, th, replyEntry("c1c1c1c", atMinute(5)))
+				mustCheckpoint(t, th, "next", atMinute(6))
+			},
+			nil,
+		},
+		{"an ended thread refuses", func(th *Thread) { th.End() }, ErrThreadEnded},
+		{"a thread with no entries refuses", func(th *Thread) { th.Entries = nil }, ErrNoBrief},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			th := darkModeThread()
+			tt.build(&th)
+			n := len(th.Entries)
+			err := th.Reanchor("f0f0f0f")
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("Reanchor error = %v, want %v", err, tt.wantErr)
+			}
+			if len(th.Entries) != n {
+				t.Error("Reanchor added or removed entries")
+			}
+			if tt.wantErr == nil && th.LastHead() != "f0f0f0f" {
+				t.Errorf("LastHead = %q after re-anchoring, want f0f0f0f", th.LastHead())
+			}
+		})
+	}
+}

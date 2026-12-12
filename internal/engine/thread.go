@@ -116,6 +116,24 @@ func (t Thread) briefIndex() int {
 	return -1
 }
 
+// Reanchor moves where the next batch starts to head. It's for when the history
+// was rewritten under the thread (a rebase, an amend or a reset) and LastHead is no
+// longer in it. The work in between is never called. It changes the head of the
+// entry LastHead reads, so nothing new is posted.
+func (t *Thread) Reanchor(head string) error {
+	if t.Ended {
+		return fmt.Errorf("re-anchoring: %w", ErrThreadEnded)
+	}
+	for i := len(t.Entries) - 1; i >= 0; i-- {
+		switch t.Entries[i].Kind {
+		case KindBrief, KindRebrief, KindReply:
+			t.Entries[i].Head = head
+			return nil
+		}
+	}
+	return fmt.Errorf("re-anchoring: %w", ErrNoBrief)
+}
+
 // sinceBrief is the entries after the current brief.
 func (t Thread) sinceBrief() []Entry {
 	return t.Entries[t.briefIndex()+1:]

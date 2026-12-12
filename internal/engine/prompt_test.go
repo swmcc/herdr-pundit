@@ -84,6 +84,7 @@ func TestPromptsGolden(t *testing.T) {
 			"describe":   DescribePrompt(f.Batch),
 			"judge":      JudgePrompt(f.judge()),
 			"checkpoint": CheckpointPrompt(f.Thread, f.Pundit, f.Checkpoint, f.Now),
+			"retry":      RetryPrompt(JudgePrompt(f.judge()), "```json\n{\"calls\":[],\"reply\":\"\"}\n```", "the calls are wrong: commit abc1234 has no call"),
 		}
 		for step, p := range prompts {
 			t.Run(step+"/"+name, func(t *testing.T) {
@@ -177,7 +178,8 @@ func TestJudgePromptJudgesAgainstTheCurrentBrief(t *testing.T) {
 				t.Error("the judge prompt must ask for JSON")
 			}
 			for _, c := range f.Batch.Commits {
-				if !strings.Contains(p.User, `{"commit":"`+c.Hash+`","call":"<call>"}`) {
+				subject, _ := json.Marshal(c.Subject)
+				if !strings.Contains(p.User, `{"commit":"`+c.Hash+`","subject":`+string(subject)+`,"call":"<call>"}`) {
 					t.Errorf("the answer template is missing commit %s", c.Hash)
 				}
 			}
@@ -365,4 +367,36 @@ func FuzzParseJudge(f *testing.F) {
 			t.Errorf("ParseJudge() = %+v, want %+v", got, norm)
 		}
 	})
+}
+
+func TestRetryPrompt(t *testing.T) {
+	base := Prompt{System: "sys", User: "user", JSON: true}
+	tests := []struct {
+		name    string
+		answer  string
+		problem string
+		want    []string
+	}{
+		{"it keeps the prompt and adds the answer and the problem", `{"calls":[]}`, "commit a1 has no call",
+			[]string{"user\n\nYOUR LAST ANSWER:\n{\"calls\":[]}", "WHAT WAS WRONG WITH IT:\ncommit a1 has no call", "JSON object only"}},
+		{"an empty answer says so", "  ", "no JSON", []string{"YOUR LAST ANSWER:\n(none)"}},
+		{"a huge answer is cut short", strings.Repeat("x", promptMaxRetryAnswer+50), "too long", []string{"(cut short)"}},
+		{"a problem over several lines is one line", "{}", "one\ntwo", []string{"WHAT WAS WRONG WITH IT:\none two"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := RetryPrompt(base, tt.answer, tt.problem)
+			if got.System != base.System || !got.JSON {
+				t.Errorf("RetryPrompt changed the system prompt or the JSON flag: %+v", got)
+			}
+			for _, w := range tt.want {
+				if !strings.Contains(got.User, w) {
+					t.Errorf("user prompt doesn't contain %q:\n%s", w, got.User)
+				}
+			}
+			if n := len([]rune(got.User)); n > len(base.User)+promptMaxRetryAnswer+300 {
+				t.Errorf("user prompt is %d runes, so the answer wasn't capped", n)
+			}
+		})
+	}
 }

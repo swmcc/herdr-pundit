@@ -264,7 +264,7 @@ func TestCheckReplyNeverTruncates(t *testing.T) {
 
 func TestViolationReadsAsAnInstruction(t *testing.T) {
 	_, vs := CheckReply(strings.Repeat("a", 150), sport, []Limits{{Max: 140, Count: Graphemes}})
-	want := "The reply is 152 characters and the limit is 140. Make it shorter."
+	want := "The reply is 152 characters and the limit is 140. Cut at least 12 characters, so aim for 112 or fewer."
 	if len(vs) != 1 || vs[0].Error() != want {
 		t.Errorf("got %q, want %q", Explain(vs), want)
 	}

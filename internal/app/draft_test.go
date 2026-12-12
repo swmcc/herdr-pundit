@@ -125,8 +125,8 @@ func TestSay(t *testing.T) {
 			if got := strings.TrimSpace(Calls(d.Entry.Calls)); got != "drift    a41c9e2  add vite build pipeline\n  support  e9f20aa  bump deps\n  drift    7be03d1  refactor layout partials" {
 				t.Errorf("calls:\n%s", got)
 			}
-			if r.Score != "BRIEF 0-2 DRIFT · 25'" || d.Score != r.Score {
-				t.Errorf("score = %q (saved %q), want BRIEF 0-2 DRIFT · 25'", r.Score, d.Score)
+			if r.Score != "BRIEF 0-2 DRIFT (1 support) · 25'" || d.Score != r.Score {
+				t.Errorf("score = %q (saved %q), want BRIEF 0-2 DRIFT (1 support) · 25'", r.Score, d.Score)
 			}
 			if d.Entry.Description != described || d.Batch.From != "a0a0a0a" || d.Batch.To != "7be03d1" {
 				t.Errorf("draft = %+v", d)
@@ -287,7 +287,7 @@ func TestApprove(t *testing.T) {
 	if reply.Kind != engine.KindReply || reply.Text != r.Draft.Entry.Text || reply.Head != "7be03d1" || !reply.At.Equal(kickOff.Add(26*time.Minute)) {
 		t.Errorf("the thread's last entry is %+v, want the approved reply", reply)
 	}
-	if got := th.Score().Line(h.clock.Now()); got != "BRIEF 0-2 DRIFT · 26'" {
+	if got := th.Score().Line(h.clock.Now()); got != "BRIEF 0-2 DRIFT (1 support) · 26'" {
 		t.Errorf("score = %q", got)
 	}
 	for _, o := range []*fakeOutlet{h.markdown, h.thoughts} {
@@ -299,7 +299,7 @@ func TestApprove(t *testing.T) {
 		if got.Parent != posts[0].Ref || got.Post.Text != reply.Text || got.Post.Kind != engine.KindReply {
 			t.Errorf("%s got %+v, want the reply under the root", o.name, got)
 		}
-		if got.Post.Score != "BRIEF 0-2 DRIFT · 26'" {
+		if got.Post.Score != "BRIEF 0-2 DRIFT (1 support) · 26'" {
 			t.Errorf("%s was given the score %q", o.name, got.Post.Score)
 		}
 		if reply.Refs[o.name] != string(got.Ref) {
@@ -323,7 +323,7 @@ func TestApprove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if next.Draft.Batch.From != "7be03d1" || next.Score != "BRIEF 1-2 DRIFT · 26'" {
+	if next.Draft.Batch.From != "7be03d1" || next.Score != "BRIEF 1-2 DRIFT (1 support) · 26'" {
 		t.Errorf("next draft is from %q with score %q", next.Draft.Batch.From, next.Score)
 	}
 	contains(t, "the next judge prompt", h.model.calls()[3].User, "what happened: "+described)
@@ -434,7 +434,7 @@ func TestOverride(t *testing.T) {
 		wantErr   string
 	}{
 		{"support to for moves the score", "e9f20aa", engine.CallFor, "BRIEF 1-2 DRIFT · 25'", ""},
-		{"drift to support takes one off drift", "a41c", engine.CallSupport, "BRIEF 0-1 DRIFT · 25'", ""},
+		{"drift to support takes one off drift", "a41c", engine.CallSupport, "BRIEF 0-1 DRIFT (2 support) · 25'", ""},
 		{"a commit that isn't in the draft", "ffffff0", engine.CallFor, "", "isn't one of the new commits"},
 		{"a call that isn't a call", "e9f20aa", engine.Call("maybe"), "", "isn't for, support or drift"},
 	}

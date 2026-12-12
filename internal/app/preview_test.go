@@ -64,7 +64,7 @@ func TestPreview(t *testing.T) {
 		"Pundit: sport. Outlets: markdown and thoughts.",
 		"1 draft waiting.",
 		"20:00  Brief\n  "+darkModeBrief+"\n  On markdown and thoughts.",
-		"20:25  Reply  BRIEF 0-2 DRIFT · 25'",
+		"20:25  Reply  BRIEF 0-2 DRIFT (1 support) · 25'",
 		"    drift    a41c9e2  add vite build pipeline",
 		"    support  e9f20aa  bump deps",
 		"20:30  Checkpoint\n  🙋 rewriting the router next\n  Off the brief: The router isn't dark mode.\n  On markdown and thoughts.",

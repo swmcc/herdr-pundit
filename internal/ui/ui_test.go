@@ -305,7 +305,7 @@ func TestStartOnALiveThread(t *testing.T) {
 	f.approved(t)
 	m := f.popup(t, Start)
 	shows(t, m, "🎙️ swm.cc · Adding dark mode tonight", "Score now: BRIEF 0-1 DRIFT", "1 draft waiting.",
-		"20:00  Brief", "Reply  BRIEF 0-1 DRIFT · 25'", "drift    a41c9e2  add vite build pipeline", "On markdown and thoughts.")
+		"20:00  Brief", "Reply  BRIEF 0-1 DRIFT (1 support) · 25'", "drift    a41c9e2  add vite build pipeline", "On markdown and thoughts.")
 
 	press(m, "e")
 	shows(t, m, "Ended. Final score:", "any waiting drafts are gone", "[n] start a new thread   [esc] close")
@@ -446,7 +446,7 @@ func TestSayAndReview(t *testing.T) {
 	m := f.popup(t, Say)
 	shows(t, m, "swm.cc · Adding dark mode tonight", "Instruction (optional):", "▸ until I change it")
 	press(m, "enter")
-	shows(t, m, "BRIEF 0-1 DRIFT · 25'", "drift    a41c9e2  add vite build pipeline", "support  e9f20aa  bump deps",
+	shows(t, m, "BRIEF 0-1 DRIFT (1 support) · 25'", "drift    a41c9e2  add vite build pipeline", "support  e9f20aa  bump deps",
 		"🎙️ Two commits and not a single colour!", "[a] approve")
 
 	// Change a call.

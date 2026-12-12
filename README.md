@@ -510,7 +510,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] Engine: drift calls, validation and the score
 - [x] Engine: the describe and judge prompts, with golden files
 - [x] Engine: the ledger
-- [ ] Engine: the reply rules, fuzzed
+- [x] Engine: the reply rules, fuzzed
 - [ ] `gitlog`: commits and diff stats since the last reply
 - [x] `Backend` interface and `backendtest`
 - [x] `openai` backend

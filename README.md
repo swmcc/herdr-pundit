@@ -54,7 +54,7 @@ It isn't a commit-to-social-media bot. Those summarise. The pundit judges the wo
 against the brief, in a voice you chose, in a thread you started. More on how in
 [docs/drift.md](docs/drift.md).
 
-## Where this comes from: the drift gate
+## The premise: the drift gate
 
 At [NIDC 2026](https://nidevconf.com/) I gave a talk called *Getting Shit Done in
 Two Worlds*. The [companion write-up](https://swm.cc/writing/nidc-takeaway-recipes/)
@@ -84,6 +84,26 @@ one works on the path:
 In the talk, the drift gate was a senior engineer asking, on a schedule, "would we
 build it this way today?" The pundit doesn't replace that person. It makes sure the
 question gets asked while the work is happening, instead of three weeks later.
+
+### The reading behind it
+
+The talk, in the order it happened:
+
+| | Piece | What it adds |
+| --- | --- | --- |
+| 1 | [Getting Shit Done in Two Worlds](https://swm.cc/notes/nidc-2026-getting-shit-done-in-two-worlds/) | The setup: a governed team of ten and a consultancy of one, both going all in on agents in the same year |
+| 2 | [Counting What the Agents Wrote](https://swm.cc/notes/counting-what-the-machine-wrote/) | A quarter of a million lines in a year, 68% agent co-authored after midnight. Drift has plenty to work with |
+| 3 | [The Grey](https://swm.cc/notes/the-grey/) | AI shrank the build. The waiting for humans around it didn't move |
+| 4 | [The talk itself](https://swm.cc/talks/nidc-2026/) | Slides with speaker notes as captions |
+| 5 | [Govern the Undo, Not the Headcount](https://swm.cc/writing/nidc-takeaway-recipes/) | The 2×2, six controls as recipes, and where it breaks: drift. **This project starts from that last section** |
+| 6 | [Writing a Talk Like Shipping Software](https://swm.cc/writing/writing-a-talk-like-shipping-software/) | How the talk was built |
+| 7 | [Retiring Thrawn](https://swm.cc/writing/retiring-thrawn/) | Why the plan moved into a plain markdown file. A brief is the same idea, one line long |
+
+And the essays the talk grew out of:
+
+- [Your Architecture Is the Bottleneck, Not the Model](https://swm.cc/writing/your-architecture-is-the-bottleneck/)
+- [Execution Stopped Being the Bottleneck](https://swm.cc/writing/execution-stopped-being-the-bottleneck/)
+- [The Platform Ate My Roadmap](https://swm.cc/writing/the-platform-ate-my-roadmap/)
 
 ## What you get (v0.1)
 

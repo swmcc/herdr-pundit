@@ -511,15 +511,15 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] Engine: the describe and judge prompts, with golden files
 - [x] Engine: the ledger
 - [x] Engine: the reply rules, fuzzed
-- [ ] `gitlog`: commits and diff stats since the last reply
+- [x] `gitlog`: commits and diff stats since the last reply
 - [x] `Backend` interface and `backendtest`
 - [x] `openai` backend
 - [x] `claude-cli` backend
 - [x] `Outlet` interface and `outlettest`
 - [x] `markdown` outlet
 - [ ] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
-- [ ] Built-in pundits: sport, sarcastic and serious
-- [ ] Thread state and drafts on disk, keyed by the Space's directory
+- [x] Built-in pundits: sport, sarcastic and serious
+- [x] Thread state and drafts on disk, keyed by the Space's directory
 - [ ] Popups: start, have your say, checkpoint, change the brief and drafts
 - [ ] CONTRIBUTING.md, with a worked example of adding an outlet
 - [ ] Release binaries and checksums

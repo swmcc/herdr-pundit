@@ -171,6 +171,42 @@ ollama pull llama3.1:8b
 
    The brief is posted as the root of the thread, in your words.
 
+   If the Space already has a live thread, the popup shows what the pundit has
+   recorded instead: the brief and any new briefs, checkpoints and replies in
+   order with their times and calls, the score, the ledger, how many drafts are
+   waiting and which outlets each entry reached. `↑↓` scrolls it.
+
+   ```
+   🎙️ swm.cc · dark mode
+
+   Score now: BRIEF 0-2 DRIFT · 25'
+   Pundit: sport. Outlets: markdown and thoughts.
+   No drafts waiting.
+
+   On the record:
+   20:00  Brief
+     🌙 Adding dark mode to swm.cc tonight. Should take an hour.
+     On markdown and thoughts.
+   20:25  Reply  BRIEF 0-2 DRIFT · 25'
+     🎙️ Three commits in and not a single colour touched! The crowd is restless ⚽
+       drift    a41c9e2  add vite build pipeline
+       support  e9f20aa  bump deps
+       drift    7be03d1  refactor layout partials
+     On markdown. Not on thoughts yet.
+
+   [↑↓] scroll   [e] end it   [x] discard it all   [esc] close, changing nothing
+   ```
+
+   - `e` ends the thread. The record stays, in the pundit's store and on the
+     outlets, and any waiting drafts go. Then `n` starts a new thread straight
+     away, or Esc closes.
+   - `x` throws it all away, after asking. `y` deletes the thread and its drafts
+     from the pundit's store, as if it never started. Posts already sent stay
+     where they are, because Thoughts can't unpost. If the thread has a Markdown
+     file, `m` deletes that too. Only a file inside the Markdown root is ever
+     deleted. Any other key backs out.
+   - Esc closes and changes nothing.
+
 2. Prompt your agent as normal and let it work.
 
 3. When you want the pundit's view, run **Pundit: have your say**. Add an
@@ -237,7 +273,7 @@ description = "pundit: have your say"
 
 | Action | What it does |
 | --- | --- |
-| **Pundit: start a thread** | Write the brief, pick a pundit and outlets, post the root |
+| **Pundit: start a thread** | Write the brief, pick a pundit and outlets, post the root. On a Space with a live thread, show what's recorded and end it or discard it |
 | **Pundit: have your say** | Optional instruction, then draft a reply now |
 | **Pundit: checkpoint** | Post what you're about to do next, in your words |
 | **Pundit: change the brief** | Replace the brief on the record and restart the score |
@@ -579,6 +615,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] Built-in pundits: sport, sarcastic and serious
 - [x] Thread state and drafts on disk, keyed by the Space's directory
 - [x] Popups: start, have your say, checkpoint, change the brief and drafts
+- [x] Start on a Space with a live thread shows what's recorded, and ends or discards it ([#51](https://github.com/swmcc/herdr-pundit/issues/51))
 - [ ] CONTRIBUTING.md, with a worked example of adding an outlet
 - [ ] Release binaries and checksums
 - [ ] Release v0.1

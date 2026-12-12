@@ -1,6 +1,6 @@
 # 0006. The drift score counts commits
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [0014](0014-no-draft-after-two-bad-answers.md): two bad answers make no draft
 - **Date:** 2026-12-12
 
 ## Context

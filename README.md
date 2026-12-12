@@ -387,7 +387,8 @@ The short version, with the full reasoning in [docs/drift.md](docs/drift.md):
   next to the last, and five later you're building auth. See
   [ADR 0004](docs/adr/0004-judge-against-the-brief.md).
 - **Calls are checked in code.** Every new commit gets exactly one call. If the
-  model gets that wrong twice there's no draft. The pundit never guesses one.
+  model gets that wrong twice there's no draft, and the pundit never guesses one
+  ([ADR 0014](docs/adr/0014-no-draft-after-two-bad-answers.md)).
 - **You can overrule it.** Change any call in the draft before approving.
 - **It's a prompt to look, not a metric.** Split your commits to game it and the
   sarcastic pundit will notice. The score also depends on how your agents commit:

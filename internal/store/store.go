@@ -180,6 +180,71 @@ func (s *Store) Update(ctx context.Context, repo string, fn func(*engine.Thread)
 	return t, nil
 }
 
+// ErrThreadChanged means the thread saved for a Space isn't the one a delete
+// was asked for: it was discarded, or another one started, in another popup.
+var ErrThreadChanged = errors.New("the thread changed in another popup")
+
+// DeleteThread deletes the thread saved for repo and all its drafts, as if it
+// never started. id must be the saved thread's ID, so a thread started in
+// another popup since is never deleted by mistake. It holds the thread's lock
+// throughout, so an Update waiting on it sees no thread at all.
+//
+// The drafts go first and the thread file last. A crash in between leaves the
+// thread with fewer drafts, and deleting it again finishes the job.
+func (s *Store) DeleteThread(ctx context.Context, repo, id string) error {
+	if repo == "" || id == "" {
+		return errors.New("deleting a thread: no Space directory or thread ID")
+	}
+	l, err := lock(ctx, s.threadLock(repo), exclusive)
+	if err != nil {
+		return fmt.Errorf("deleting the thread for %s: %w", repo, err)
+	}
+	defer l.unlock()
+
+	t, found, err := s.load(repo)
+	if err != nil {
+		return err
+	}
+	if !found || t.ID != id {
+		return fmt.Errorf("deleting thread %s: %w", id, ErrThreadChanged)
+	}
+	if err := s.deleteDrafts(ctx, id); err != nil {
+		return fmt.Errorf("deleting thread %s: %w", id, err)
+	}
+	if err := os.Remove(s.threadPath(repo)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("deleting thread %s: %w", id, err)
+	}
+	return syncDir(filepath.Dir(s.threadPath(repo)))
+}
+
+// deleteDrafts removes every draft a thread has, holding the drafts' lock so a
+// draft being saved lands before or after, never half way.
+func (s *Store) deleteDrafts(ctx context.Context, threadID string) error {
+	dir := s.draftDir(threadID)
+	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	l, err := lock(ctx, filepath.Join(dir, ".lock"), exclusive)
+	if err != nil {
+		return fmt.Errorf("deleting the drafts: %w", err)
+	}
+	defer l.unlock()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return fmt.Errorf("deleting the drafts: %w", err)
+	}
+	for _, e := range entries {
+		// The lock file stays: another popup may be waiting on it.
+		if e.Name() == ".lock" {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("deleting the drafts: %w", err)
+		}
+	}
+	return syncDir(dir)
+}
+
 // PostLock is held while a thread's entries are posted to its outlets, so two
 // popups never post the same entry twice. It's separate from the thread's own
 // lock, because posting is slow and loading the thread mustn't wait for it. Call

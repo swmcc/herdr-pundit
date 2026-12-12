@@ -158,7 +158,7 @@ fi
 warn ""
 if command -v go >/dev/null 2>&1; then
   warn "Building Pundit from source with $(go version) failed (the error is above)."
-  warn "Pundit needs Go 1.24 or later. Update Go from https://go.dev/dl/ if it's older,"
+  warn "Pundit needs Go 1.25 or later. Update Go from https://go.dev/dl/ if it's older,"
   warn "or open an issue at https://github.com/$repo/issues with the output above."
 elif [ "$released" = yes ] && [ -n "$os" ] && [ -n "$arch" ]; then
   warn "Pundit couldn't install the prebuilt binary for $os/$arch, and Go isn't"
@@ -166,19 +166,19 @@ elif [ "$released" = yes ] && [ -n "$os" ] && [ -n "$arch" ]; then
   warn ""
   warn "  1. Check you can reach https://github.com/$repo/releases/tag/v$version"
   warn "     (a proxy or firewall may be blocking the download), or"
-  warn "  2. Install Go 1.24 or later from https://go.dev/dl/"
+  warn "  2. Install Go 1.25 or later from https://go.dev/dl/"
 elif [ "$released" = yes ]; then
   warn "There's no prebuilt Pundit binary for $(uname -s)/$(uname -m), so it has to"
   warn "be built from source, and Go isn't installed. To fix it:"
   warn ""
-  warn "  Install Go 1.24 or later from https://go.dev/dl/"
+  warn "  Install Go 1.25 or later from https://go.dev/dl/"
 else
   warn "This version of Pundit ($version) has no prebuilt binary, so it has to be"
   warn "built from source, and Go isn't installed. To fix it, either:"
   warn ""
   warn "  1. Install a released version: herdr plugin install $repo --ref vX.Y.Z"
   warn "     (see https://github.com/$repo/releases), or"
-  warn "  2. Install Go 1.24 or later from https://go.dev/dl/"
+  warn "  2. Install Go 1.25 or later from https://go.dev/dl/"
 fi
 warn ""
 warn "Then install it again: herdr plugin install $repo"

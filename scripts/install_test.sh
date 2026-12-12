@@ -98,7 +98,7 @@ run "refuses a checksum mismatch without Go" 9.9.9 "$tmp/bad-release" "$nogo" 1 
 run "a checksum mismatch keeps the old binary" 9.9.9 "$tmp/bad-release" "$nogo" 1 kept "possible tampering"
 run "refuses an empty checksums.txt" 9.9.9 "$tmp/empty-release" "$nogo" 1 none "no entry for $archive"
 run "refuses checksums.txt for another file" 9.9.9 "$tmp/other-release" "$nogo" 1 none "no entry for $archive"
-run "says what to do when the release is missing" 9.9.9 "$tmp/missing" "$nogo" 1 none "Install Go 1.24 or later"
+run "says what to do when the release is missing" 9.9.9 "$tmp/missing" "$nogo" 1 none "Install Go 1.25 or later"
 run "0.0.0 builds from source and needs Go" 0.0.0 "$tmp/release" "$nogo" 1 none "has no prebuilt binary"
 run "odd versions never hit the network" '1.0.0-rc1/../x' "$tmp/release" "$nogo" 1 none "has no prebuilt binary"
 run "four part versions never hit the network" 1.2.3.4 "$tmp/release" "$nogo" 1 none "has no prebuilt binary"

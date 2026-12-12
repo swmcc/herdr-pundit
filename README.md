@@ -1,0 +1,413 @@
+# 🎙️ herdr-pundit
+
+<p align="center">
+  <img src="docs/hero.jpg" alt="Pundit: you set the brief, the pundit has opinions. A live commentary thread scoring a dark mode session, brief 1, drift 3" width="100%">
+</p>
+
+**A commentator for your coding sessions. You set the brief, your agents do the work and the pundit has opinions.**
+
+A [herdr](https://herdr.dev) plugin. Start a thread with what you're about to build,
+pick a pundit, then get on with it. Whenever you ask, the pundit looks at what's
+been committed since it last spoke, compares it with what you said you'd do and
+drafts a reply in character. You approve it, edit it or bin it. Approved replies go
+to a Markdown file, to [Thoughts](https://github.com/swmcc/thoughts) or anywhere else someone
+has written an outlet for.
+
+> **Status: designing v0.1.** This README was written before the code. It's the
+> spec, and nothing below works yet. Opinions on the design are very welcome.
+
+```
+🌙 Adding dark mode to swm.cc tonight. Should take an hour.
+├── 🎙️ Three commits in and not a single colour touched! The crowd is restless ⚽
+├── 🙋 Checkpoint: theme toggle next. Ten minutes, tops.
+├── 🎙️ Forty minutes on the toggle. Ten minutes, he said. TEN 🟥
+└── 🎙️ A CSS variable! Scenes! The comeback is on 🏆
+```
+
+---
+
+## Why
+
+Agents write a lot of code very quickly, and it's easy to lose track of whether any
+of it is what you set out to do. You said "dark mode, one hour", and three hours
+later you've a new build pipeline and no dark mode.
+
+The pundit notices. Mostly it's for fun. Pick the sarcastic one and it's a heckler
+with a good memory. Pick the serious one and it's a reviewer that keeps asking
+whether this is still the brief. Either way you end up with a timestamped log of
+what you meant to do and what actually happened, which is handy when you come to
+write about it.
+
+It isn't a commit-to-social-media bot. Those exist and they summarise. The pundit
+judges the work against the brief, in a voice you chose, in a thread you started.
+
+## What you get (v0.1)
+
+- **A brief.** The root of every thread is your own words about what you're about
+  to do.
+- **Pundits.** Each one is a persona with its own voice, emojis and model. Three
+  ship with the plugin and you can add your own.
+- **Instructions on the side.** Tell the pundit what to focus on in a popup. Your
+  agent never sees these and your prompt to the agent never goes through the
+  pundit. Two separate channels.
+- **Checkpoints.** Say what you're about to do next, on the record. The pundit
+  holds you to it.
+- **Drafts, always.** Nothing is posted until you press a key.
+- **Local by default.** Any OpenAI-compatible endpoint works, so Ollama, LM Studio
+  or llama.cpp on your own machine cost nothing and nothing about your code leaves
+  it until you approve a post.
+- **Outlets.** Markdown and Thoughts in v0.1. Each outlet is one small Go
+  interface with a shared test suite, so adding Bluesky or anything else is one
+  file and one test file.
+
+## Install
+
+```bash
+herdr plugin install swmcc/herdr-pundit
+```
+
+Requires herdr 0.9.1 or later on macOS or Linux. The pundit is a single Go binary.
+The install downloads the right one for your machine and checks it against the
+release checksums. If that fails and Go is installed, it builds from source.
+
+For local models, install [Ollama](https://ollama.com) and pull a model:
+
+```bash
+ollama pull llama3.1:8b
+```
+
+## Quick start
+
+1. In the Space you're working in, run **Pundit: start a thread**.
+
+   ```
+   ╭─ 🎙️ New thread · swm.cc ──────────────────────────────────╮
+   │ Brief:                                                    │
+   │ Adding dark mode to swm.cc tonight. Should take an hour.  │
+   │                                                           │
+   │ Pundit:   ▸ 🎙️ sport        llama3.1:8b (local)            │
+   │             😏 sarcastic    llama3.1:8b (local)            │
+   │             🧐 serious      claude-opus-5-5                │
+   │                                                           │
+   │ Outlets:  [x] markdown   [x] thoughts                     │
+   ╰───────────────────────────────────────────────────────────╯
+   ```
+
+   The brief is posted as the root of the thread, in your words.
+
+2. Prompt your agent as normal and let it work.
+
+3. When you want the pundit's view, run **Pundit: have your say**. Add an
+   instruction if you like, or leave it blank.
+
+   ```
+   ╭─ 🎙️ swm.cc · dark mode ───────────────────────────────────╮
+   │ Instruction (optional):                                   │
+   │ Be brutal about the lack of tests.                        │
+   │                                                           │
+   │ Applies:  ▸ until I change it                             │
+   │             this reply only                               │
+   ╰───────────────────────────────────────────────────────────╯
+   ```
+
+4. The draft appears:
+
+   ```
+   🎙️ Three commits in and not a single colour touched! The crowd is restless ⚽
+
+   [a] approve   [e] edit   [r] try again   [s] skip
+   ```
+
+   Press `a` and it goes to every outlet the thread uses.
+
+5. Before the next bit of work, run **Pundit: checkpoint** and say what you're
+   about to do. It's posted as a reply in your words, marked 🙋, and the pundit
+   judges what follows against it as well as the brief.
+
+To bind the actions to keys:
+
+```toml
+# ~/.config/herdr/config.toml
+[[keys.command]]
+key = "prefix+p"
+type = "plugin_action"
+command = "swmcc.pundit.say"
+description = "pundit: have your say"
+```
+
+## Actions
+
+| Action | What it does |
+| --- | --- |
+| **Pundit: start a thread** | Write the brief, pick a pundit and outlets, post the root |
+| **Pundit: have your say** | Optional instruction, then draft a reply now |
+| **Pundit: checkpoint** | Post what you're about to do next, in your words |
+| **Pundit: drafts** | Approve, edit, retry or skip waiting drafts |
+| **Pundit: end the thread** | Stop the thread for this Space |
+
+In v0.1 a Space has at most one thread and a thread belongs to one Space.
+
+## What the pundit sees
+
+For each draft, and nothing else:
+
+1. The pundit's persona prompt and its emojis
+2. The brief and the latest checkpoint
+3. Your standing instruction, plus a one-off if you gave one
+4. The thread so far
+5. The subjects of new commits since its last reply, and `git diff --stat`
+
+It never sees pane output, terminal scrollback, full diffs or your prompts to the
+agent. Commit subjects and file names are already written for other people to read.
+Your terminal isn't.
+
+If there's nothing new, or the model decides there's nothing worth saying, there's
+no draft. That's the pundit working properly.
+
+## Pundits
+
+A pundit is a TOML file. Three ship with the plugin. Put your own in the plugin's
+config directory (`herdr plugin config-dir swmcc.pundit`) under `pundits/`. A file
+there with the same name as a built-in replaces it.
+
+```toml
+# pundits/sport.toml
+name   = "sport"
+icon   = "🎙️"
+emojis = ["⚽", "🏆", "🟥", "📣", "🔥"]
+model  = "local"     # a [models] entry from pundit.toml
+prompt = """
+You're a live sports commentator calling a coding session.
+Commits are plays and the brief is the match plan.
+Get excited about small wins. Treat drifting from the brief like a shock
+substitution.
+"""
+```
+
+| Built-in | Voice |
+| --- | --- |
+| 🎙️ `sport` | Live commentary. Everything is a match. |
+| 😏 `sarcastic` | Has seen it all before, mostly from you. |
+| 🧐 `serious` | A reviewer. Drift from the brief, risks and missing tests. |
+
+Every reply starts with the pundit's icon, so readers can tell who's talking.
+
+## Models
+
+Models are named in `pundit.toml` and pundits refer to them by name.
+
+```toml
+# pundit.toml
+[models.local]
+backend  = "openai"                       # any OpenAI-compatible API
+base_url = "http://localhost:11434/v1"    # Ollama
+model    = "llama3.1:8b"
+
+[models.claude]
+backend = "claude-cli"                    # runs `claude -p`, uses your subscription
+model   = "claude-opus-5-5"
+```
+
+| Backend | Covers |
+| --- | --- |
+| `openai` | Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, Groq, OpenAI and anything else that speaks the OpenAI chat API |
+| `claude-cli` | `claude -p`, with no tools and no MCP servers, so it can only write text |
+
+API keys come from environment variables named in the config, never from the file
+itself.
+
+## The rules every reply follows
+
+Small models ignore instructions, so these are enforced in code, not asked for in
+the prompt:
+
+- **It fits every outlet the thread uses.** Each outlet says how long a post can be
+  and how it counts. Thoughts allows 140 code points, Bluesky 300 graphemes. A
+  draft has to fit the strictest one.
+- **Emojis count properly.** 🧑‍💻 is one emoji on screen but three code points to
+  Thoughts. Counting is done the way each outlet does it.
+- **At most two emojis**, plus the pundit's icon.
+- **No wrapping quotes, no hashtags and no @-mentions.**
+- **A reply that breaks a rule gets one retry.** If that breaks one too, there's no
+  draft.
+
+## Outlets
+
+An outlet is somewhere replies go. v0.1 ships two:
+
+| Outlet | Where | Limit |
+| --- | --- | --- |
+| `markdown` | One file per thread, `~/pundit/<space>/<date>-<slug>.md` by default | None |
+| `thoughts` | A [Thoughts](https://github.com/swmcc/thoughts) site, through its MCP server | 140 code points |
+
+### Thoughts
+
+The pundit signs in to Thoughts as its own OAuth client, the same way Claude Code
+does. The first time, it opens your browser, you sign in and press Allow. After
+that, posts are marked as written by an agent and show `herdr-pundit` as the
+client.
+
+Tokens are kept in the macOS Keychain or the Secret Service on Linux, never in a
+file. Refresh tokens rotate, so refreshing is done under a lock. Two pundits
+refreshing at once would otherwise lock you out.
+
+### Writing an outlet
+
+Bluesky, Mastodon, Slack, a webhook: if it can take a post and a reply, it can be an
+outlet. An outlet implements one interface:
+
+```go
+type Outlet interface {
+	// Name is the key used in config, like "markdown" or "bluesky".
+	Name() string
+
+	// Limits says how long a post can be and how to count it.
+	Limits() Limits
+
+	// Post publishes a root post and returns a reference to it.
+	Post(ctx context.Context, p Post) (Ref, error)
+
+	// Reply publishes p as a reply to parent and returns a reference to it.
+	Reply(ctx context.Context, parent Ref, p Post) (Ref, error)
+}
+```
+
+`Ref` is an opaque string the outlet owns, like `thoughts:Qgra5yV0CQHw` or
+`markdown:~/pundit/swm.cc/2026-12-12-dark-mode.md#4`. The pundit stores it and
+hands it back. It never looks inside.
+
+Then it runs the shared outlet tests:
+
+```go
+func TestBluesky(t *testing.T) {
+	srv := blueskyfake.New(t)   // an httptest server, never the real network
+	outlettest.Run(t, func(t *testing.T) outlet.Outlet {
+		return bluesky.New(srv.URL, srv.Credentials())
+	})
+}
+```
+
+`outlettest.Run` checks every outlet behaves the same way: a reply lands under the
+right parent, refs survive a round trip, posts at the limit go through, posts over
+it are refused before anything is sent, a cancelled context stops the request and
+errors from the far end come back as errors rather than being swallowed. Pass those
+and the outlet works with everything else. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Backends work the same way, with `backendtest.Run`.
+
+## How it's built
+
+Go, for the same reasons as [Sightline](https://github.com/swmcc/herdr-sightline)
+and [herdr-graph](https://github.com/swmcc/herdr-graph): one binary that installs
+cleanly as a herdr plugin, proper Unicode handling for counting emojis, and an
+interface type that makes outlets and backends easy to add.
+
+```
+cmd/pundit/            the binary herdr calls
+internal/engine/       briefs, threads, prompts and the reply rules. Pure: no I/O.
+internal/outlet/       the Outlet interface and outlettest
+internal/outlet/markdown/
+internal/outlet/thoughts/
+internal/backend/      the Backend interface and backendtest
+internal/backend/openai/
+internal/backend/claudecli/
+internal/herdr/        the herdr adapter: actions, popups, Spaces
+internal/gitlog/       commits and diff stats since a ref
+internal/store/        thread state on disk
+```
+
+**The engine knows nothing about herdr, git, models or outlets.** It takes plain
+values in and gives plain values out. A test fails the build if `internal/engine`
+imports any of the other packages. That keeps the interesting logic easy to test
+and lets the pundit move if herdr ever stops being where you work.
+
+## Testing
+
+The goal is tests you can trust without reading them twice, and no repetition
+between them.
+
+- **One shared suite per interface.** `outlettest` and `backendtest` are written
+  once and run against every implementation. An outlet doesn't write its own
+  versions of the same checks.
+- **Table driven.** One table per behaviour, one row per case, with a name that
+  says what the row proves.
+- **Fixtures, not inline strings.** Real commit logs, diff stats and threads live in
+  `testdata/`. Prompts the engine builds are checked against golden files, updated
+  with `go test ./... -update`, and every change to one shows up in review.
+- **Fuzzed where it matters.** The reply rules are fuzzed with Go's native fuzzing:
+  whatever the model returns, an approved draft never breaks an outlet's limit,
+  however the emojis are built.
+- **No network, no clock, no herdr.** HTTP is `httptest`. Time comes from an
+  injected clock. herdr and git are behind interfaces with in-memory fakes. Tests
+  run offline and in any order.
+- **Fast and race free.** `go test -race ./...` on every push and every pull
+  request.
+- **The engine boundary is a test**, not a convention.
+
+`make check` runs the tests, `go vet`, `staticcheck` and `govulncheck`. It must pass
+before every push.
+
+## Safety
+
+- **Nothing posts without a keypress** in v0.1. There is no automatic mode yet.
+- **The pundit sees commit subjects and file names, not code or terminal output.**
+  Don't put secrets in commit messages.
+- **A thread is opt-in per Space.** Spaces without a thread are never read.
+- **Local models keep everything on your machine** until you approve a post.
+- **Model output is untrusted.** Every draft goes through the reply rules before you
+  see it, and only plain text reaches an outlet.
+- **Tokens live in the system keychain.** Remove the client from Thoughts' admin and
+  the pundit is signed out.
+
+## What it doesn't do
+
+- **Read your code.** It sees `diff --stat`, not the diff. That's deliberate.
+- **Post on its own.** Not in v0.1.
+- **Delete posts.** Outlets publish, they don't take things back. Use the site.
+- **Replace code review.** The serious pundit is a nudge, not a reviewer.
+
+## Roadmap
+
+### v0.1 · Kick-off
+
+The smallest pundit worth using: one Space, one thread, manual, drafts.
+
+- [ ] Prove what herdr passes to a `workspace` action (Space id, cwd) and whether popups can return a value
+- [ ] Project skeleton, manifest, Makefile and CI
+- [ ] The engine boundary test
+- [ ] Engine: threads, briefs and checkpoints
+- [ ] Engine: building the prompt, with golden files
+- [ ] Engine: the reply rules, fuzzed
+- [ ] `gitlog`: commits and diff stats since the last reply
+- [ ] `Backend` interface and `backendtest`
+- [ ] `openai` backend
+- [ ] `claude-cli` backend
+- [ ] `Outlet` interface and `outlettest`
+- [ ] `markdown` outlet
+- [ ] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
+- [ ] Built-in pundits: sport, sarcastic and serious
+- [ ] Popups: start, have your say, checkpoint and drafts
+- [ ] CONTRIBUTING.md, with a worked example of adding an outlet
+- [ ] Release binaries and checksums
+- [ ] Release v0.1
+
+### v0.2 · Live commentary
+
+- [ ] Prove `pane.agent_status_changed` can trigger a plugin `[[events]]` command
+- [ ] Auto mode: a draft each time an agent in the Space finishes, with a rate limit
+- [ ] One thread across several Spaces, with a branch per Space
+- [ ] A pundit per Space, so a thread can have a commentary team
+- [ ] **Pundit: final whistle**, a verdict on the brief across the whole thread
+- [ ] Show the pundit beside the Space in the sidebar
+
+### v0.3 · More voices
+
+- [ ] **Pundit: comment on this**, for selected text, always as a draft
+- [ ] More built-in pundits
+- [ ] 🙋 Help wanted: a Bluesky outlet
+- [ ] 🙋 Help wanted: a Mastodon outlet
+
+## Contributing
+
+Ideas and issues are welcome, especially new pundits and new outlets. Everything
+starts with an issue. See [CONTRIBUTING.md](CONTRIBUTING.md).

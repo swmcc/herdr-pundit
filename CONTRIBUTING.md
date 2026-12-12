@@ -95,8 +95,8 @@ func New(baseURL string, creds Credentials) *Bluesky { ... }
 
 func (b *Bluesky) Name() string { return "bluesky" }
 
-func (b *Bluesky) Limits() outlet.Limits {
-	return outlet.Limits{Max: 300, Count: outlet.Graphemes}
+func (b *Bluesky) Limits() engine.Limits {
+	return engine.Limits{Max: 300, Count: engine.Graphemes}
 }
 
 func (b *Bluesky) Post(ctx context.Context, p outlet.Post) (outlet.Ref, error)  { ... }
@@ -108,18 +108,34 @@ test against the real thing once by hand and write down what you found in the
 pull request.
 
 **2. Write a fake** in `internal/outlet/bluesky/blueskyfake/`: an `httptest.Server`
-that behaves like the real API for the calls you make, including its errors.
+that behaves like the real API for the calls you make, including its errors. Give it
+three small helpers the shared suite uses to see the far end:
+
+- `Parent(ref outlet.Ref) (outlet.Ref, bool)`: what the post at `ref` was filed
+  under. A root post's parent is empty. It returns false if there's no such post.
+- `Sent() int`: how many posts and replies have reached it.
+- `Fail()`: make every request from now on fail the way the real service does.
 
 **3. Run the shared suite** in `internal/outlet/bluesky/bluesky_test.go`:
 
 ```go
 func TestBluesky(t *testing.T) {
-	srv := blueskyfake.New(t)
-	outlettest.Run(t, func(t *testing.T) outlet.Outlet {
-		return bluesky.New(srv.URL, srv.Credentials())
+	outlettest.Run(t, func(t *testing.T) outlettest.Fixture {
+		srv := blueskyfake.New(t)
+		return outlettest.Fixture{
+			Open:   func() outlet.Outlet { return bluesky.New(srv.URL, srv.Credentials()) },
+			Parent: srv.Parent,
+			Sent:   srv.Sent,
+			Fail:   srv.Fail,
+		}
 	})
 }
 ```
+
+The suite builds a fresh fixture, and so a fresh fake, for every check. `Open` must
+return a new outlet each time it's called, so the suite can prove a stored ref still
+works in a later run. Limit checks are skipped for an outlet with no limit. To see a
+working example, read `internal/outlet/outlettest/outlettest_test.go`.
 
 Only add tests of your own for things specific to the service, like its auth flow.
 

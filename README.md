@@ -378,7 +378,7 @@ type Outlet interface {
 	Name() string
 
 	// Limits says how long a post can be and how to count it.
-	Limits() Limits
+	Limits() engine.Limits
 
 	// Post publishes a root post and returns a reference to it.
 	Post(ctx context.Context, p Post) (Ref, error)
@@ -396,18 +396,28 @@ Then it runs the shared outlet tests:
 
 ```go
 func TestBluesky(t *testing.T) {
-	srv := blueskyfake.New(t)   // an httptest server, never the real network
-	outlettest.Run(t, func(t *testing.T) outlet.Outlet {
-		return bluesky.New(srv.URL, srv.Credentials())
+	outlettest.Run(t, func(t *testing.T) outlettest.Fixture {
+		srv := blueskyfake.New(t) // an httptest server, never the real network
+		return outlettest.Fixture{
+			Open:   func() outlet.Outlet { return bluesky.New(srv.URL, srv.Credentials()) },
+			Parent: srv.Parent, // what the fake filed a post under
+			Sent:   srv.Sent,   // how many posts reached the fake
+			Fail:   srv.Fail,   // make every later request fail
+		}
 	})
 }
 ```
 
+The suite builds a fresh fixture for every check. `Parent`, `Sent` and `Fail` let it
+see the far end, so it can tell where a post really landed and whether anything was
+sent at all.
+
 `outlettest.Run` checks every outlet behaves the same way: a reply lands under the
 right parent, refs survive a round trip, posts at the limit go through, posts over
-it are refused before anything is sent, a cancelled context stops the request and
-errors from the far end come back as errors rather than being swallowed. Pass those
-and the outlet works with everything else. See [CONTRIBUTING.md](CONTRIBUTING.md).
+it are refused before anything is sent, emoji are counted the outlet's way, a
+cancelled context stops the request and errors from the far end come back as errors
+rather than being swallowed. Pass those and the outlet works with everything else.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Backends work the same way, with `backendtest.Run`.
 
@@ -505,8 +515,8 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [ ] `Backend` interface and `backendtest`
 - [ ] `openai` backend
 - [ ] `claude-cli` backend
-- [ ] `Outlet` interface and `outlettest`
-- [ ] `markdown` outlet
+- [x] `Outlet` interface and `outlettest`
+- [x] `markdown` outlet
 - [ ] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
 - [ ] Built-in pundits: sport, sarcastic and serious
 - [ ] Thread state and drafts on disk, keyed by the Space's directory

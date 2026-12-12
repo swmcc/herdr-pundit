@@ -151,10 +151,15 @@ func (t Thread) Score() Score {
 	return s
 }
 
-// Line renders the score as it's shown, BRIEF 1-3 DRIFT · 40', where the minutes
-// are whole minutes since the brief. With no brief time it leaves the minutes off.
+// Line renders the score as it's shown, BRIEF 1-3 DRIFT (4 support) · 40', where
+// the minutes are whole minutes since the brief. Support counts for neither side,
+// so it's where an unsure model can hide drift. It's shown whenever there is any,
+// so nobody can miss it. With no brief time it leaves the minutes off.
 func (s Score) Line(now time.Time) string {
 	line := fmt.Sprintf("BRIEF %d-%d DRIFT", s.For, s.Drift)
+	if s.Support > 0 {
+		line += fmt.Sprintf(" (%d support)", s.Support)
+	}
 	if s.Since.IsZero() {
 		return line
 	}

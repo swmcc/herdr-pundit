@@ -311,7 +311,10 @@ func TestScoreLine(t *testing.T) {
 		now   time.Time
 		want  string
 	}{
-		{"the dark mode scoreline from the README", Score{For: 1, Support: 4, Drift: 3, Since: briefAt}, atMinute(40), "BRIEF 1-3 DRIFT · 40'"},
+		{"the dark mode scoreline from the README", Score{For: 1, Support: 4, Drift: 3, Since: briefAt}, atMinute(40), "BRIEF 1-3 DRIFT (4 support) · 40'"},
+		{"no support leaves it out", Score{For: 1, Drift: 3, Since: briefAt}, atMinute(40), "BRIEF 1-3 DRIFT · 40'"},
+		{"support shows even when nothing else has scored", Score{Support: 2, Since: briefAt}, atMinute(10), "BRIEF 0-0 DRIFT (2 support) · 10'"},
+		{"support shows without a brief time", Score{Support: 1}, atMinute(10), "BRIEF 0-0 DRIFT (1 support)"},
 		{"kick-off is nil-nil at nought minutes", Score{Since: briefAt}, briefAt, "BRIEF 0-0 DRIFT · 0'"},
 		{"part minutes round down", Score{For: 2, Since: briefAt}, briefAt.Add(25*time.Minute + 59*time.Second), "BRIEF 2-0 DRIFT · 25'"},
 		{"hours are still minutes", Score{Drift: 1, Since: briefAt}, atMinute(135), "BRIEF 0-1 DRIFT · 135'"},

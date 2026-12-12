@@ -370,7 +370,7 @@ The short version, with the full reasoning in [docs/drift.md](docs/drift.md):
 | **drift** | Work the brief didn't ask for | `add vite build pipeline` |
 
 - **The score is for and drift commits since the brief.** Support counts for
-  neither. It counts commits, not lines, because size doesn't say whether something
+  neither, but it's shown in brackets whenever there is any: `BRIEF 1-3 DRIFT (4 support)`. It counts commits, not lines, because size doesn't say whether something
   is the point.
 - **Always against the brief.** Checkpoints are where drift hides: each looks fine
   next to the last, and five later you're building auth. See
@@ -627,7 +627,7 @@ in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
 
 - [ ] An eval set: labelled commits, an agreement score and `make eval`, run
   against a local model and Claude ([#34](https://github.com/swmcc/herdr-pundit/issues/34)). See [docs/evals.md](docs/evals.md)
-- [ ] Show support in the score, so it can't hide drift ([#35](https://github.com/swmcc/herdr-pundit/issues/35))
+- [x] Show support in the score, so it can't hide drift ([#35](https://github.com/swmcc/herdr-pundit/issues/35))
 - [ ] A support call names the part of the brief it serves ([#36](https://github.com/swmcc/herdr-pundit/issues/36))
 - [ ] Merge and squash commits: call the commits inside, not the merge ([#37](https://github.com/swmcc/herdr-pundit/issues/37))
 - [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))

@@ -195,7 +195,7 @@ func TestDevDraft(t *testing.T) {
 	for _, want := range []string{
 		"Commits: 3 since " + root,
 		"What happened (written blind):\n  Added a Vite build, bumped deps and split the layout.",
-		"BRIEF 0-2 DRIFT · 25'",
+		"BRIEF 0-2 DRIFT (1 support) · 25'",
 		"drift    " + vite + "  add vite build pipeline",
 		"support  " + deps + "  bump deps",
 		"🎙️ Three commits in and not a single colour touched! The crowd is restless ⚽",

@@ -512,9 +512,9 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] Engine: the ledger
 - [ ] Engine: the reply rules, fuzzed
 - [ ] `gitlog`: commits and diff stats since the last reply
-- [ ] `Backend` interface and `backendtest`
-- [ ] `openai` backend
-- [ ] `claude-cli` backend
+- [x] `Backend` interface and `backendtest`
+- [x] `openai` backend
+- [x] `claude-cli` backend
 - [x] `Outlet` interface and `outlettest`
 - [x] `markdown` outlet
 - [ ] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh

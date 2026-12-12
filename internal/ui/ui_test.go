@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/swmcc/herdr-pundit/internal/app"
 	"github.com/swmcc/herdr-pundit/internal/backend"
@@ -18,6 +20,7 @@ import (
 	"github.com/swmcc/herdr-pundit/internal/engine"
 	"github.com/swmcc/herdr-pundit/internal/gitlog"
 	"github.com/swmcc/herdr-pundit/internal/outlet"
+	"github.com/swmcc/herdr-pundit/internal/outlet/markdown"
 	"github.com/swmcc/herdr-pundit/internal/outlet/thoughts"
 	"github.com/swmcc/herdr-pundit/internal/store"
 )
@@ -236,8 +239,11 @@ func typeText(m *Model, s string) {
 func shows(t *testing.T, m *Model, want ...string) {
 	t.Helper()
 	v := m.View()
+	// A sentence may wrap anywhere, so it's looked for with the line breaks
+	// and padding taken out too.
+	flat := oneLine(v)
 	for _, w := range want {
-		if !strings.Contains(v, w) {
+		if !strings.Contains(v, w) && !strings.Contains(flat, oneLine(w)) {
 			t.Errorf("the popup doesn't show %q:\n%s", w, v)
 		}
 	}
@@ -260,7 +266,176 @@ func TestStartPopup(t *testing.T) {
 	}
 
 	again := f.popup(t, Start)
-	shows(t, again, "already has a thread")
+	shows(t, again, "🎙️ swm.cc · Adding dark mode tonight", "On the record:", "[e] end it", "[x] discard it all")
+}
+
+// approved gives the fixture's thread a reply on the record and a draft
+// waiting.
+func (f *fixture) approved(t *testing.T) {
+	t.Helper()
+	f.start(t)
+	ctx := context.Background()
+	f.model.script = []string{"Added a build pipeline and bumped deps.", judged}
+	r, err := f.app.Say(ctx, f.space, app.SayRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.app.Approve(ctx, f.space, r.Draft.ID); err != nil {
+		t.Fatal(err)
+	}
+	f.git.commits = append(f.git.commits, engine.Commit{Hash: "d0d0d0d", Subject: "dark mode tokens"})
+	f.model.script = []string{"Added colour tokens.", `{"calls":[{"commit":"d0d0d0d","call":"for"}],"reply":"A colour at last!"}`}
+	if _, err := f.app.Say(ctx, f.space, app.SayRequest{}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// live reports whether the Space still has a live thread.
+func (f *fixture) live(t *testing.T) bool {
+	t.Helper()
+	_, err := f.app.Thread(context.Background(), f.space)
+	if err != nil && !errors.Is(err, app.ErrNoThread) {
+		t.Fatal(err)
+	}
+	return err == nil
+}
+
+func TestStartOnALiveThread(t *testing.T) {
+	f := newFixture(t)
+	f.approved(t)
+	m := f.popup(t, Start)
+	shows(t, m, "🎙️ swm.cc · Adding dark mode tonight", "Score now: BRIEF 0-1 DRIFT", "1 draft waiting.",
+		"20:00  Brief", "Reply  BRIEF 0-1 DRIFT · 25'", "drift    a41c9e2  add vite build pipeline", "On markdown and thoughts.")
+
+	press(m, "e")
+	shows(t, m, "Ended. Final score:", "any waiting drafts are gone", "[n] start a new thread   [esc] close")
+	if f.live(t) {
+		t.Fatal("the thread is still live after e")
+	}
+	press(m, "n")
+	shows(t, m, "New thread · swm.cc", "Brief:")
+	typeText(m, "Auth properly")
+	press(m, "enter")
+	shows(t, m, "The thread has started")
+	if got := f.markdown.posted(); got[len(got)-1] != "Auth properly" {
+		t.Errorf("markdown got %q, want the new brief last", got)
+	}
+}
+
+func TestStartPreviewKeys(t *testing.T) {
+	tests := []struct {
+		name string
+		keys []string
+		// want is what the popup shows after the keys.
+		want []string
+		// live is whether the thread is still live after the keys.
+		live bool
+	}{
+		{name: "esc closes and changes nothing", keys: []string{"esc"}, want: []string{"On the record:"}, live: true},
+		{name: "x asks first", keys: []string{"x"}, live: true, want: []string{
+			"Discard this thread?",
+			"The thread and its 1 draft are deleted from the pundit's store, as if it never started.",
+			"Posts already on markdown and thoughts stay there. Thoughts can't be unposted.",
+			"[y] discard   [any other key] back",
+		}},
+		{name: "any other key backs out of the discard", keys: []string{"x", "q"}, want: []string{"On the record:", "[x] discard it all"}, live: true},
+		{name: "esc backs out of the discard", keys: []string{"x", "esc"}, want: []string{"On the record:"}, live: true},
+		{name: "m does nothing without a Markdown file, so it backs out", keys: []string{"x", "m"}, want: []string{"On the record:"}, live: true},
+		{name: "y discards it", keys: []string{"x", "y"}, want: []string{"Discarded.", "as if it never started", "[n] start a new thread"}},
+		{name: "after a discard n starts a new one", keys: []string{"x", "y", "n"}, want: []string{"New thread · swm.cc", "Brief:"}},
+		{name: "keys that mean nothing leave the preview alone", keys: []string{"a", "s", "enter"}, want: []string{"On the record:"}, live: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.approved(t)
+			m := f.popup(t, Start)
+			press(m, tt.keys...)
+			shows(t, m, tt.want...)
+			if got := f.live(t); got != tt.live {
+				t.Errorf("live = %v, want %v", got, tt.live)
+			}
+		})
+	}
+}
+
+func TestDiscardWithTheMarkdownFile(t *testing.T) {
+	tests := []struct {
+		name     string
+		key      string
+		wantGone bool
+		want     string
+	}{
+		{name: "y keeps the file", key: "y", want: "Discarded."},
+		{name: "m deletes the file", key: "m", wantGone: true, want: "Deleted "},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			root := t.TempDir()
+			f.app.Outlets["markdown"] = markdown.New(root)
+			f.start(t)
+			m := f.popup(t, Start)
+			p, err := f.app.Preview(context.Background(), f.space)
+			if err != nil || p.MarkdownFile == "" {
+				t.Fatalf("no Markdown file: %v", err)
+			}
+			press(m, "x")
+			shows(t, m, "Markdown file is kept unless you ask for it to go too:", "tonight.md",
+				"y  discard it, keep the Markdown file", "m  discard it and delete the Markdown file",
+				"[y] discard   [m] discard and delete the file   [any other key] back")
+			press(m, tt.key)
+			shows(t, m, tt.want)
+			_, err = os.Stat(p.MarkdownFile)
+			if gone := errors.Is(err, os.ErrNotExist); gone != tt.wantGone {
+				t.Errorf("file gone = %v, want %v", gone, tt.wantGone)
+			}
+			if f.live(t) {
+				t.Error("the thread is still live")
+			}
+		})
+	}
+}
+
+// TestPreviewFitsThePopup draws a long thread at the popup's size and at the
+// size in the manifest. It never draws more than fits, and scrolls to the end.
+func TestPreviewFitsThePopup(t *testing.T) {
+	for _, size := range []tea.WindowSizeMsg{{Width: 80, Height: 22}, {Width: 90, Height: 28}} {
+		t.Run(fmt.Sprintf("%dx%d", size.Width, size.Height), func(t *testing.T) {
+			f := newFixture(t)
+			f.approved(t)
+			for i := range 6 {
+				if err := f.app.PostCheckpoint(context.Background(), f.space, fmt.Sprintf("checkpoint number %d, a long one that will need to wrap when the popup is narrow", i), app.Verdict{}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			m := f.popup(t, Start)
+			m.Update(size)
+			fits := func() {
+				t.Helper()
+				v := m.View()
+				if n := lipgloss.Height(v); n > size.Height {
+					t.Errorf("the popup draws %d lines and has %d:\n%s", n, size.Height, v)
+				}
+				if w := lipgloss.Width(v); w > size.Width {
+					t.Errorf("the popup draws %d columns and has %d:\n%s", w, size.Width, v)
+				}
+			}
+			fits()
+			shows(t, m, "Score now:", "More below.")
+			t.Logf("at the top:\n%s", m.View())
+			press(m, "G")
+			fits()
+			shows(t, m, "The ledger, written blind:", "Added a build pipeline and bumped deps.")
+			if strings.Contains(m.View(), "More below.") {
+				t.Error("still more below at the end")
+			}
+			press(m, "g")
+			shows(t, m, "Score now:")
+			press(m, "x")
+			fits()
+		})
+	}
 }
 
 func TestSayAndReview(t *testing.T) {

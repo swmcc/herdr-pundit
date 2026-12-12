@@ -55,8 +55,8 @@ command = ["bin/pundit", "end"]
 id = "start"
 title = "🎙️ new thread"
 placement = "popup"
-width = 80
-height = 22
+width = 90
+height = 28
 command = ["bin/pundit", "popup", "start"]
 
 [[panes]]

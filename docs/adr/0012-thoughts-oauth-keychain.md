@@ -11,7 +11,7 @@ so its posts can be marked as an agent's and revoked on their own.
 
 ## Decision
 
-- The pundit registers as its own OAuth client, `herdr-pundit`, and signs in
+- The pundit registers as its own OAuth client, `herdr-pundit`. It signs in
   through the browser the first time.
 - Tokens are stored in the macOS Keychain or the Secret Service on Linux, never
   in a file.

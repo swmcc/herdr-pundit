@@ -34,7 +34,7 @@ weeks later you've a new build pipeline, a plugin system and no dark mode.
 
 That's drift. Reviews and tests look at one change at a time, so they can't see it.
 Agents judge each step against the step before, so they walk straight into it.
-Drift is a property of the path, not of any single step, and you only see it by
+Drift is a property of the path, not of any single step. You only see it by
 looking back along the whole path.
 
 A pundit thread is that path: your brief, your checkpoints and every reply, in
@@ -42,7 +42,7 @@ order. Each commit gets called against the brief: **for** it, **support**, or
 **drift**. The thread keeps score.
 
 ```
-BRIEF 1 – 3 DRIFT · 40'
+BRIEF 1-3 DRIFT · 40'
 ```
 
 Mostly it's for fun. Pick the sarcastic one and it's a heckler with a good memory.
@@ -95,7 +95,7 @@ The talk, in the order it happened:
 | 2 | [Counting What the Agents Wrote](https://swm.cc/notes/counting-what-the-machine-wrote/) | A quarter of a million lines in a year, 68% agent co-authored after midnight. Drift has plenty to work with |
 | 3 | [The Grey](https://swm.cc/notes/the-grey/) | AI shrank the build. The waiting for humans around it didn't move |
 | 4 | [The talk itself](https://swm.cc/talks/nidc-2026/) | Slides with speaker notes as captions |
-| 5 | [Govern the Undo, Not the Headcount](https://swm.cc/writing/nidc-takeaway-recipes/) | The 2×2, six controls as recipes, and where it breaks: drift. **This project starts from that last section** |
+| 5 | [Govern the Undo, Not the Headcount](https://swm.cc/writing/nidc-takeaway-recipes/) | The 2×2, six controls as recipes and where it breaks: drift. **This project starts from that last section** |
 | 6 | [Writing a Talk Like Shipping Software](https://swm.cc/writing/writing-a-talk-like-shipping-software/) | How the talk was built |
 | 7 | [Retiring Thrawn](https://swm.cc/writing/retiring-thrawn/) | Why the plan moved into a plain markdown file. A brief is the same idea, one line long |
 
@@ -185,7 +185,7 @@ ollama pull llama3.1:8b
 4. The draft appears, with the score and the call for each new commit:
 
    ```
-   BRIEF 0 – 2 DRIFT · 25'
+   BRIEF 0-2 DRIFT · 25'
      drift    a41c9e2  add vite build pipeline
      support  e9f20aa  bump deps
      drift    7be03d1  refactor layout partials
@@ -415,7 +415,7 @@ Backends work the same way, with `backendtest.Run`.
 
 Go, for the same reasons as [Sightline](https://github.com/swmcc/herdr-sightline)
 and [herdr-graph](https://github.com/swmcc/herdr-graph): one binary that installs
-cleanly as a herdr plugin, proper Unicode handling for counting emojis, and an
+cleanly as a herdr plugin, proper Unicode handling for counting emojis and an
 interface type that makes outlets and backends easy to add.
 
 ```
@@ -427,9 +427,11 @@ internal/outlet/thoughts/
 internal/backend/      the Backend interface and backendtest
 internal/backend/openai/
 internal/backend/claudecli/
+internal/config/       pundit.toml, pundits and the built-ins
 internal/herdr/        the herdr adapter: actions, popups, Spaces
 internal/gitlog/       commits and diff stats since a ref
 internal/store/        thread state on disk
+internal/app/          the glue: draft, approve, post
 ```
 
 Why it's built this way is recorded in [docs/adr](docs/adr/).
@@ -491,9 +493,9 @@ before every push.
 
 The smallest pundit worth using: one Space, one thread, manual, drafts.
 
-- [ ] Prove what herdr passes to a `workspace` action (Space id, cwd) and whether popups can return a value
-- [ ] Project skeleton, manifest, Makefile and CI
-- [ ] The engine boundary test
+- [x] Prove what herdr passes to a `workspace` action (Space id, cwd) and whether popups can return a value ([docs/herdr.md](docs/herdr.md))
+- [x] Project skeleton, manifest, Makefile and CI
+- [x] The engine boundary test
 - [ ] Engine: threads, briefs, checkpoints and changing the brief
 - [ ] Engine: drift calls, validation and the score
 - [ ] Engine: the describe and judge prompts, with golden files
@@ -507,6 +509,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [ ] `markdown` outlet
 - [ ] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
 - [ ] Built-in pundits: sport, sarcastic and serious
+- [ ] Thread state and drafts on disk, keyed by the Space's directory
 - [ ] Popups: start, have your say, checkpoint, change the brief and drafts
 - [ ] CONTRIBUTING.md, with a worked example of adding an outlet
 - [ ] Release binaries and checksums

@@ -1,0 +1,92 @@
+id = "swmcc.pundit"
+name = "Pundit"
+version = "0.0.0"
+min_herdr_version = "0.9.1"
+description = "A commentator for your coding sessions. You set the brief, the pundit has opinions"
+platforms = ["macos", "linux"]
+
+# Installs bin/pundit. Downloads the release binary matching `version` and checks
+# its checksum, or builds from source with Go if that fails. herdr runs this on install
+# and on `herdr plugin update`, but not on `herdr plugin link`.
+[[build]]
+command = ["sh", "scripts/install.sh"]
+
+# Every action opens a popup, and the popup does the work. Popups can't hand a value
+# back to the action that opened them, so each one saves its own state. Both get the
+# Space in HERDR_PLUGIN_CONTEXT_JSON. See docs/herdr.md.
+
+[[actions]]
+id = "start"
+title = "Pundit: start a thread"
+contexts = ["workspace"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin swmcc.pundit --entrypoint start --focus"]
+
+[[actions]]
+id = "say"
+title = "Pundit: have your say"
+contexts = ["workspace"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin swmcc.pundit --entrypoint say --focus"]
+
+[[actions]]
+id = "checkpoint"
+title = "Pundit: checkpoint"
+contexts = ["workspace"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin swmcc.pundit --entrypoint checkpoint --focus"]
+
+[[actions]]
+id = "rebrief"
+title = "Pundit: change the brief"
+contexts = ["workspace"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin swmcc.pundit --entrypoint rebrief --focus"]
+
+[[actions]]
+id = "drafts"
+title = "Pundit: drafts"
+contexts = ["workspace"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin swmcc.pundit --entrypoint drafts --focus"]
+
+[[actions]]
+id = "end"
+title = "Pundit: end the thread"
+contexts = ["workspace"]
+command = ["bin/pundit", "end"]
+
+[[panes]]
+id = "start"
+title = "🎙️ new thread"
+placement = "popup"
+width = 80
+height = 22
+command = ["bin/pundit", "popup", "start"]
+
+[[panes]]
+id = "say"
+title = "🎙️ have your say"
+placement = "popup"
+width = 90
+height = 28
+command = ["bin/pundit", "popup", "say"]
+
+[[panes]]
+id = "checkpoint"
+title = "🙋 checkpoint"
+placement = "popup"
+width = 80
+height = 16
+command = ["bin/pundit", "popup", "checkpoint"]
+
+[[panes]]
+id = "rebrief"
+title = "🔄 change the brief"
+placement = "popup"
+width = 80
+height = 16
+command = ["bin/pundit", "popup", "rebrief"]
+
+[[panes]]
+id = "drafts"
+title = "🎙️ drafts"
+placement = "popup"
+width = 90
+height = 28
+command = ["bin/pundit", "popup", "drafts"]

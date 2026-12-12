@@ -42,7 +42,7 @@ a file or call a model, pass the result in instead.
 
 ## Testing
 
-- **Table driven.** One table per behaviour, one row per case, and a row name that
+- **Table driven.** One table per behaviour and one row per case, with a row name that
   says what it proves.
 - **Fixtures in `testdata/`.** Real commit logs, diff stats and threads, not inline
   strings.

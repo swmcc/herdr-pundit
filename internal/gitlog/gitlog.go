@@ -228,8 +228,35 @@ func gitCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 		args = append([]string{args[0], "--no-color"}, args[1:]...)
 	}
 	cmd := exec.CommandContext(ctx, "git", append(base, args...)...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0")
+	cmd.Env = append(Env(os.Environ()), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0")
 	return cmd
+}
+
+// repoLocation are the variables that tell git which repository to use. They beat
+// -C, and git sets them for hooks, so one left over from a hook would point every
+// command here at the wrong repository.
+var repoLocation = map[string]bool{
+	"GIT_DIR":                          true,
+	"GIT_WORK_TREE":                    true,
+	"GIT_INDEX_FILE":                   true,
+	"GIT_COMMON_DIR":                   true,
+	"GIT_OBJECT_DIRECTORY":             true,
+	"GIT_ALTERNATE_OBJECT_DIRECTORIES": true,
+	"GIT_NAMESPACE":                    true,
+	"GIT_PREFIX":                       true,
+}
+
+// Env returns environ without the variables that would send git to a repository
+// other than the one named with -C.
+func Env(environ []string) []string {
+	clean := make([]string, 0, len(environ))
+	for _, kv := range environ {
+		name, _, _ := strings.Cut(kv, "=")
+		if !repoLocation[name] {
+			clean = append(clean, kv)
+		}
+	}
+	return clean
 }
 
 // run returns stdout. On failure the error carries git's own message, which is

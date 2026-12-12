@@ -436,6 +436,102 @@ func TestRefusesEmptyKeys(t *testing.T) {
 	}
 }
 
+func TestDeleteThread(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		// id is the thread ID the delete asks for.
+		id      string
+		save    bool
+		wantErr error
+		// gone is whether the thread and its drafts should be gone afterwards.
+		gone bool
+	}{
+		{name: "the saved thread goes with its drafts", id: "t-0001", save: true, gone: true},
+		{name: "a thread started since is left alone", id: "t-0000", save: true, wantErr: ErrThreadChanged},
+		{name: "no thread at all is refused", id: "t-0001", wantErr: ErrThreadChanged},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, _ := openStore(t)
+			th := fixtureThread()
+			if tt.save {
+				if err := s.Save(ctx, th); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := s.SaveDraft(ctx, fixtureDraft()); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := s.SaveDraft(ctx, Draft{ThreadID: "t-0002", ID: "elsewhere", Created: t0}); err != nil {
+				t.Fatal(err)
+			}
+
+			err := s.DeleteThread(ctx, th.Repo, tt.id)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("err = %v, want %v", err, tt.wantErr)
+			}
+			_, found, err := s.Load(ctx, th.Repo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ds, err := s.Drafts(ctx, th.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.gone && (found || len(ds) != 0) {
+				t.Errorf("after delete: thread found %v, %d drafts, want neither", found, len(ds))
+			}
+			if !tt.gone && tt.save && (!found || len(ds) != 1) {
+				t.Errorf("a refused delete changed things: thread found %v, %d drafts", found, len(ds))
+			}
+			if got, _ := s.Drafts(ctx, "t-0002"); len(got) != 1 {
+				t.Errorf("another thread's drafts went too: %v", got)
+			}
+		})
+	}
+}
+
+// TestDeleteThreadWaitsForUpdate deletes while Updates run. Each Update sees
+// the whole thread or none of it, and nothing it saves brings the thread back.
+func TestDeleteThreadWaitsForUpdate(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openStore(t)
+	th := fixtureThread()
+	th.Ended = false
+	if err := s.Save(ctx, th); err != nil {
+		t.Fatal(err)
+	}
+	gone := errors.New("gone")
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := s.Update(ctx, th.Repo, func(got *engine.Thread) error {
+				if got.ID == "" {
+					return gone
+				}
+				if got.ID != th.ID || len(got.Entries) < len(th.Entries) {
+					t.Errorf("Update saw half a thread: %#v", got)
+				}
+				got.Entries = append(got.Entries, engine.Entry{Kind: engine.KindCheckpoint, Text: "more", At: t0})
+				return nil
+			})
+			if err != nil && !errors.Is(err, gone) {
+				t.Error(err)
+			}
+		}()
+	}
+	if err := s.DeleteThread(ctx, th.Repo, th.ID); err != nil {
+		t.Fatal(err)
+	}
+	wg.Wait()
+	if _, found, err := s.Load(ctx, th.Repo); err != nil || found {
+		t.Errorf("after delete: found %v, err %v", found, err)
+	}
+}
+
 // checkPerms makes sure nothing under root is readable by anyone else, and no
 // temp files were left behind.
 func checkPerms(t *testing.T, root string) {

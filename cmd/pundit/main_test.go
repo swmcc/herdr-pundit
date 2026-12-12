@@ -2,9 +2,27 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+
+	"github.com/pelletier/go-toml/v2"
+
+	"github.com/swmcc/herdr-pundit/internal/app"
+	"github.com/swmcc/herdr-pundit/internal/gitlog"
+	"github.com/swmcc/herdr-pundit/internal/ui"
 )
+
+func env(vars map[string]string) func(string) string {
+	return func(k string) string { return vars[k] }
+}
 
 func TestRun(t *testing.T) {
 	tests := []struct {
@@ -15,13 +33,18 @@ func TestRun(t *testing.T) {
 		wantErr  string
 	}{
 		{name: "version prints the version", args: []string{"version"}, wantOut: "pundit dev"},
-		{name: "no arguments prints usage", wantCode: 2, wantErr: "usage: pundit"},
-		{name: "an unknown command says so", args: []string{"nope"}, wantCode: 1, wantErr: "nope isn't built yet"},
+		{name: "no arguments prints usage", wantCode: 2, wantErr: "usage:"},
+		{name: "an unknown command says so", args: []string{"nope"}, wantCode: 2, wantErr: "there's no nope command"},
+		{name: "a popup that doesn't exist", args: []string{"popup", "nope"}, wantCode: 2, wantErr: "which one? start, say"},
+		{name: "a popup run from a shell says it needs herdr", args: []string{"popup", "say"}, wantCode: 1, wantErr: "HERDR_PLUGIN_CONTEXT_JSON isn't set"},
+		{name: "end run from a shell says it needs herdr", args: []string{"end"}, wantCode: 1, wantErr: "this runs inside herdr"},
+		{name: "dev with no subcommand", args: []string{"dev"}, wantCode: 2, wantErr: "usage: pundit dev draft"},
+		{name: "dev draft with no brief", args: []string{"dev", "draft"}, wantCode: 2, wantErr: "--brief is needed"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out, errOut bytes.Buffer
-			if code := run(tt.args, &out, &errOut); code != tt.wantCode {
+			if code := run(tt.args, env(nil), &out, &errOut); code != tt.wantCode {
 				t.Errorf("exit code = %d, want %d", code, tt.wantCode)
 			}
 			if !strings.Contains(out.String(), tt.wantOut) {
@@ -29,6 +52,233 @@ func TestRun(t *testing.T) {
 			}
 			if !strings.Contains(errOut.String(), tt.wantErr) {
 				t.Errorf("stderr = %q, want it to contain %q", errOut.String(), tt.wantErr)
+			}
+		})
+	}
+}
+
+// herdrEnv is what herdr passes an action in the Space at dir.
+func herdrEnv(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	ctx, err := json.Marshal(map[string]string{"workspace_id": "w1", "workspace_label": "swm.cc", "workspace_cwd": dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return map[string]string{
+		"HERDR_PLUGIN_CONTEXT_JSON": string(ctx),
+		"HERDR_PLUGIN_STATE_DIR":    t.TempDir(),
+		"HERDR_PLUGIN_CONFIG_DIR":   t.TempDir(),
+		"HOME":                      t.TempDir(),
+	}
+}
+
+func TestEnd(t *testing.T) {
+	repo := gitRepo(t)
+	vars := herdrEnv(t, repo.dir)
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"end"}, env(vars), &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "no thread yet") {
+		t.Fatalf("ending with no thread: code %d, stderr %q", code, errOut.String())
+	}
+
+	a, sp, err := fromHerdr(env(vars))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Start(context.Background(), sp, app.StartRequest{Brief: "dark mode tonight", Pundit: "sport", Outlets: []string{"markdown"}}); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errOut.Reset()
+	if code := run([]string{"end"}, env(vars), &out, &errOut); code != 0 {
+		t.Fatalf("end: code %d, stderr %q", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "Ended the thread for swm.cc · dark mode tonight. Final score: BRIEF 0-0 DRIFT") {
+		t.Errorf("stdout = %q", out.String())
+	}
+	if _, err := a.Thread(context.Background(), sp); err == nil {
+		t.Error("the thread is still live after end")
+	}
+}
+
+// repo is a throwaway git repository. Its commands never see the environment
+// of a git hook, so they can't touch the repository the tests run from.
+type repo struct {
+	t   *testing.T
+	dir string
+}
+
+func gitRepo(t *testing.T) *repo {
+	t.Helper()
+	r := &repo{t: t, dir: t.TempDir()}
+	r.git("init", "-q", "-b", "main")
+	r.git("config", "user.email", "pundit@example.com")
+	r.git("config", "user.name", "Pundit Test")
+	r.git("config", "commit.gpgsign", "false")
+	return r
+}
+
+func (r *repo) git(args ...string) string {
+	r.t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", r.dir}, args...)...)
+	cmd.Env = gitlog.Env(os.Environ())
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		r.t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func (r *repo) commit(subject, file string) string {
+	r.t.Helper()
+	if err := os.WriteFile(filepath.Join(r.dir, file), []byte(subject+"\n"), 0o644); err != nil {
+		r.t.Fatal(err)
+	}
+	r.git("add", file)
+	r.git("commit", "-q", "-m", subject)
+	return r.git("rev-parse", "--short", "HEAD")
+}
+
+// fakeOpenAI answers chat completions from a script and keeps the prompts.
+func fakeOpenAI(t *testing.T, answers ...string) (*httptest.Server, func() []string) {
+	t.Helper()
+	var mu sync.Mutex
+	var prompts []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []struct{ Content string } `json:"messages"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		mu.Lock()
+		n := len(prompts)
+		prompts = append(prompts, req.Messages[len(req.Messages)-1].Content)
+		mu.Unlock()
+		if n >= len(answers) {
+			http.Error(w, "no more answers", http.StatusInternalServerError)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": answers[n]}}},
+		})
+	}))
+	t.Cleanup(srv.Close)
+	return srv, func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), prompts...)
+	}
+}
+
+func TestDevDraft(t *testing.T) {
+	r := gitRepo(t)
+	root := r.commit("initial commit", "README.md")
+	vite := r.commit("add vite build pipeline", "vite.config.js")
+	deps := r.commit("bump deps", "package.json")
+	partials := r.commit("refactor layout partials", "layout.html")
+
+	judge := `{"calls":[{"commit":"` + vite + `","call":"drift"},{"commit":"` + deps + `","call":"support"},{"commit":"` + partials + `","call":"drift"}],"reply":"Three commits in and not a single colour touched! The crowd is restless ⚽"}`
+	srv, prompts := fakeOpenAI(t, "Added a Vite build, bumped deps and split the layout.", judge)
+	config := t.TempDir()
+	if err := os.WriteFile(filepath.Join(config, "pundit.toml"), []byte("[models.local]\nbackend = \"openai\"\nbase_url = \""+srv.URL+"/v1\"\nmodel = \"fake\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var out, errOut bytes.Buffer
+	code := run([]string{"dev", "draft", "--repo", r.dir, "--brief", "Adding dark mode tonight", "--config", config, "--minutes", "25"},
+		env(map[string]string{"HOME": t.TempDir()}), &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code %d\nstdout:\n%s\nstderr:\n%s", code, out.String(), errOut.String())
+	}
+	for _, want := range []string{
+		"Commits: 3 since " + root,
+		"What happened (written blind):\n  Added a Vite build, bumped deps and split the layout.",
+		"BRIEF 0-2 DRIFT · 25'",
+		"drift    " + vite + "  add vite build pipeline",
+		"support  " + deps + "  bump deps",
+		"🎙️ Three commits in and not a single colour touched! The crowd is restless ⚽",
+		"thoughts: 76 of 140 characters",
+		"Judged in 1 attempt. Nothing was posted.",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("stdout doesn't contain %q:\n%s", want, out.String())
+		}
+	}
+	ps := prompts()
+	if len(ps) != 2 || strings.Contains(ps[0], "dark mode") || !strings.Contains(ps[1], "Adding dark mode tonight") {
+		t.Errorf("prompts = %q, want describe blind then judge with the brief", ps)
+	}
+	if strings.Contains(ps[0], "initial commit") {
+		t.Error("the commit the brief was written at was described too")
+	}
+}
+
+// manifest is the part of herdr-plugin.toml that names commands.
+type manifest struct {
+	ID      string `toml:"id"`
+	Actions []struct {
+		ID      string   `toml:"id"`
+		Command []string `toml:"command"`
+	} `toml:"actions"`
+	Panes []struct {
+		ID        string   `toml:"id"`
+		Placement string   `toml:"placement"`
+		Width     int      `toml:"width"`
+		Height    int      `toml:"height"`
+		Command   []string `toml:"command"`
+	} `toml:"panes"`
+}
+
+// herdr runs whatever the manifest says, so a typo in a command only shows up
+// when someone presses the key. This catches it here instead.
+func TestManifestMatchesTheBinary(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "herdr-plugin.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m manifest
+	if err := toml.Unmarshal(b, &m); err != nil {
+		t.Fatalf("herdr-plugin.toml doesn't parse: %v", err)
+	}
+	panes := map[string]bool{}
+	for _, p := range m.Panes {
+		t.Run("pane "+p.ID, func(t *testing.T) {
+			panes[p.ID] = true
+			want := []string{"bin/pundit", "popup", p.ID}
+			if strings.Join(p.Command, " ") != strings.Join(want, " ") {
+				t.Errorf("command = %q, want %q", p.Command, want)
+			}
+			found := false
+			for _, name := range ui.Popups {
+				found = found || name == p.ID
+			}
+			if !found {
+				t.Errorf("%s isn't a popup the binary has (%v)", p.ID, ui.Popups)
+			}
+			if p.Placement != "popup" || p.Width < 76 || p.Height < 16 {
+				t.Errorf("placement %s at %dx%d is too small for the popup", p.Placement, p.Width, p.Height)
+			}
+		})
+	}
+	for _, name := range ui.Popups {
+		if !panes[name] {
+			t.Errorf("popup %s has no pane in the manifest", name)
+		}
+	}
+	for _, a := range m.Actions {
+		t.Run("action "+a.ID, func(t *testing.T) {
+			cmd := strings.Join(a.Command, " ")
+			switch {
+			case a.ID == "end":
+				if cmd != "bin/pundit end" {
+					t.Errorf("command = %q, want bin/pundit end", cmd)
+				}
+			case !strings.Contains(cmd, "--plugin "+m.ID+" --entrypoint "+a.ID+" "):
+				t.Errorf("command %q doesn't open the %s popup", cmd, a.ID)
+			case !panes[a.ID]:
+				t.Errorf("action %s opens a popup the manifest doesn't have", a.ID)
 			}
 		})
 	}

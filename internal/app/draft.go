@@ -99,6 +99,7 @@ func (a *App) draft(ctx context.Context, sp Space, oneOff string) (Review, error
 		Score:    scoreWith(t, g.Calls).Line(now),
 		Created:  now,
 		Attempts: g.Attempts,
+		OneOff:   oneOff,
 	})
 	if err != nil {
 		return Review{}, err
@@ -215,13 +216,15 @@ func (a *App) Override(ctx context.Context, sp Space, id, hash string, c engine.
 	return a.review(t, d), nil
 }
 
-// Retry throws a draft away and writes a fresh one, describe and judge both. If
-// that fails the old draft stays.
-func (a *App) Retry(ctx context.Context, sp Space, id, oneOff string) (Review, error) {
-	if _, _, err := a.find(ctx, sp, id); err != nil {
+// Retry throws a draft away and writes a fresh one, describe and judge both,
+// asking for the same one-off instruction the draft was. The standing one comes
+// from the thread as always. If that fails the old draft stays.
+func (a *App) Retry(ctx context.Context, sp Space, id string) (Review, error) {
+	_, d, err := a.find(ctx, sp, id)
+	if err != nil {
 		return Review{}, err
 	}
-	return a.draft(ctx, sp, oneOff)
+	return a.draft(ctx, sp, d.OneOff)
 }
 
 // Skip bins a draft. Its commits aren't called, so the next draft covers them.

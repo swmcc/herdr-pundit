@@ -469,6 +469,36 @@ func TestSayAndReview(t *testing.T) {
 	}
 }
 
+func TestReviewShowsTheOneOff(t *testing.T) {
+	const asked = "Asked for this reply only: Be brutal"
+	described := "Added a build pipeline and bumped deps."
+	f := newFixture(t)
+	f.start(t)
+	f.model.script = []string{described, judged, described, judged, described, judged}
+
+	m := f.popup(t, Say)
+	typeText(m, "Be brutal")
+	press(m, "tab", "down", "enter")
+	shows(t, m, "What happened: "+described, asked)
+	press(m, "r")
+	shows(t, m, "🎙️ Two commits", asked)
+
+	// The drafts popup is a fresh process with only the store to go on.
+	m = f.popup(t, Drafts)
+	press(m, "enter")
+	shows(t, m, asked)
+	press(m, "r")
+	shows(t, m, "🎙️ Two commits", asked)
+
+	// A standing instruction lives on the thread, so the draft has no one-off.
+	f.model.script = []string{described, judged}
+	m = f.popup(t, Say)
+	press(m, "enter")
+	if v := m.View(); strings.Contains(oneLine(v), "this reply only:") {
+		t.Errorf("a draft with no one-off shows one:\n%s", v)
+	}
+}
+
 func TestSayWithNothingNew(t *testing.T) {
 	f := newFixture(t)
 	f.start(t)

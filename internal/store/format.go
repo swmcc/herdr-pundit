@@ -76,6 +76,9 @@ type draftFile struct {
 	Score    string    `json:"score,omitempty"`
 	Created  time.Time `json:"created"`
 	Attempts int       `json:"attempts,omitempty"`
+	// OneOff was added without a version bump: it's optional, a draft without it
+	// has no one-off instruction, and an older pundit ignores it.
+	OneOff string `json:"one_off,omitempty"`
 }
 
 // checkVersion refuses a file this pundit can't read, rather than guessing.
@@ -145,6 +148,7 @@ func encodeDraft(d Draft) ([]byte, error) {
 		Score:    d.Score,
 		Created:  d.Created,
 		Attempts: d.Attempts,
+		OneOff:   d.OneOff,
 	})
 }
 
@@ -164,6 +168,7 @@ func decodeDraft(data []byte) (Draft, error) {
 		Score:    f.Score,
 		Created:  f.Created,
 		Attempts: f.Attempts,
+		OneOff:   f.OneOff,
 	}, nil
 }
 

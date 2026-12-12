@@ -83,7 +83,16 @@ func fixtureDraft() Draft {
 		Score:    "for 2 · drift 1",
 		Created:  t0.Add(41 * time.Minute),
 		Attempts: 2,
+		OneOff:   "Be brutal about the lack of tests.",
 	}
+}
+
+// fixtureDraftNoOneOff is a draft saved before drafts kept their one-off
+// instruction. It still reads, with no one-off.
+func fixtureDraftNoOneOff() Draft {
+	d := fixtureDraft()
+	d.OneOff = ""
+	return d
 }
 
 // TestFormatIsLocked checks the on-disk format against the fixtures both ways. If
@@ -110,6 +119,13 @@ func TestFormatIsLocked(t *testing.T) {
 			encode:  func() ([]byte, error) { return encodeDraft(fixtureDraft()) },
 			decode:  func(b []byte) (any, error) { return decodeDraft(b) },
 			want:    fixtureDraft(),
+		},
+		{
+			name:    "draft saved before the one-off was kept",
+			fixture: "draft_v1_no_one_off.json",
+			encode:  func() ([]byte, error) { return encodeDraft(fixtureDraftNoOneOff()) },
+			decode:  func(b []byte) (any, error) { return decodeDraft(b) },
+			want:    fixtureDraftNoOneOff(),
 		},
 	}
 	for _, tt := range tests {

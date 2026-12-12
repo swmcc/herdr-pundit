@@ -470,7 +470,7 @@ func TestSkipAndRetry(t *testing.T) {
 	r := h.draft(t)
 
 	h.model.say(answer{text: described}, answer{text: strings.Replace(judged, "restless", "silent", 1)})
-	again, err := h.app.Retry(h.ctx, h.space, r.Draft.ID, "")
+	again, err := h.app.Retry(h.ctx, h.space, r.Draft.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -483,7 +483,7 @@ func TestSkipAndRetry(t *testing.T) {
 	}
 
 	h.model.say(answer{err: errors.New("model down")})
-	if _, err := h.app.Retry(h.ctx, h.space, again.Draft.ID, ""); err == nil {
+	if _, err := h.app.Retry(h.ctx, h.space, again.Draft.ID); err == nil {
 		t.Fatal("a failed retry should say so")
 	}
 	if ds := h.drafts(t); len(ds) != 1 || ds[0].Draft.ID != again.Draft.ID {

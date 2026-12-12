@@ -238,6 +238,8 @@ type harness struct {
 	clock    *clock
 	space    Space
 	ctx      context.Context
+	// root is the store's directory, for tests that read or write its files.
+	root string
 }
 
 type noFiles struct{}
@@ -252,7 +254,8 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(t.TempDir())
+	root := t.TempDir()
+	st, err := store.Open(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,6 +267,7 @@ func newHarness(t *testing.T) *harness {
 		clock:    &clock{now: kickOff},
 		space:    Space{Dir: "/Users/swm/Code/swm.cc", Label: "swm.cc"},
 		ctx:      context.Background(),
+		root:     root,
 	}
 	h.app = &App{
 		Store:   st,

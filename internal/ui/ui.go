@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -53,6 +54,12 @@ const (
 	scrPostFailed
 	scrHistory
 	scrDone
+	// scrPreview shows a live thread on start, to end it or throw it away.
+	scrPreview
+	// scrDiscard asks before a thread is thrown away.
+	scrDiscard
+	// scrCleared says the thread ended or went, and offers a new one.
+	scrCleared
 )
 
 // reviewMode is what keys do on the review screen.
@@ -69,9 +76,15 @@ type (
 	progressMsg string
 	tickMsg     struct{}
 	loadedMsg   struct {
-		status app.Status
-		drafts []app.Review
-		err    error
+		status  app.Status
+		drafts  []app.Review
+		preview *app.Preview
+		err     error
+	}
+	// clearedMsg is the result of ending or discarding the thread on start.
+	clearedMsg struct {
+		done string
+		err  error
 	}
 	reviewMsg struct {
 		review app.Review
@@ -99,10 +112,11 @@ type (
 
 // Model is one popup.
 type Model struct {
-	app   *app.App
-	space app.Space
-	kind  string
-	width int
+	app    *app.App
+	space  app.Space
+	kind   string
+	width  int
+	height int
 
 	screen screen
 	status app.Status
@@ -153,6 +167,10 @@ type Model struct {
 
 	// A post that didn't reach every outlet.
 	postErr *app.PostError
+
+	// The live thread start found, and how far down it's scrolled.
+	preview app.Preview
+	scroll  int
 }
 
 // New makes the popup called kind for the Space.
@@ -162,6 +180,7 @@ func New(kind string, a *app.App, sp app.Space) *Model {
 		space:  sp,
 		kind:   kind,
 		width:  76,
+		height: 22,
 		screen: scrLoading,
 		picked: map[string]bool{},
 		tick: func() tea.Cmd {
@@ -223,16 +242,17 @@ func (m *Model) load() tea.Cmd {
 	a, sp, kind := m.app, m.space, m.kind
 	return func() tea.Msg {
 		ctx := context.Background()
-		st, err := a.Status(ctx, sp)
 		if kind == Start {
-			if err == nil {
-				return loadedMsg{status: st, err: app.ErrLiveThread}
+			p, err := a.Preview(ctx, sp)
+			switch {
+			case errors.Is(err, app.ErrNoThread):
+				return loadedMsg{}
+			case err != nil:
+				return loadedMsg{err: err}
 			}
-			if errors.Is(err, app.ErrNoThread) {
-				err = nil
-			}
-			return loadedMsg{err: err}
+			return loadedMsg{status: app.Status{Thread: p.Thread, Score: p.Score, Drafts: p.Drafts}, preview: &p}
 		}
+		st, err := a.Status(ctx, sp)
 		if err != nil {
 			return loadedMsg{err: err}
 		}
@@ -270,6 +290,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = max(40, msg.Width-2)
+		m.height = max(10, msg.Height)
+		m.scroll = min(m.scroll, m.maxScroll())
 		return m, nil
 	case progressMsg:
 		if m.busy != "" {
@@ -310,6 +332,10 @@ func (m *Model) result(msg tea.Msg) tea.Cmd {
 			return nil
 		}
 		m.screen = scrForm
+		if msg.preview != nil {
+			m.preview, m.screen, m.scroll = *msg.preview, scrPreview, 0
+			return nil
+		}
 		switch m.kind {
 		case Drafts:
 			m.screen = scrList
@@ -376,6 +402,19 @@ func (m *Model) result(msg tea.Msg) tea.Cmd {
 			return m.reload(msg.done)
 		}
 		m.screen, m.final = scrDone, msg.done
+	case clearedMsg:
+		m.idle()
+		if msg.err != nil {
+			// Look again: a cancel or a failure may have come after part of the
+			// change, or another popup may have changed the thread.
+			if !cancelled(msg.err) {
+				m.err = msg.err
+			}
+			m.screen = scrLoading
+			return m.load()
+		}
+		m.screen, m.final = scrCleared, msg.done
+		m.status, m.preview, m.scroll = app.Status{}, app.Preview{}, 0
 	case signedInMsg:
 		m.idle()
 		if cancelled(msg.err) {
@@ -420,6 +459,17 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 		return m.askKey(k)
 	case scrPostFailed:
 		return m.postFailedKey(k)
+	case scrPreview:
+		return m.previewKey(k)
+	case scrDiscard:
+		return m.discardKey(k)
+	case scrCleared:
+		switch k.String() {
+		case "n":
+			m.screen, m.final, m.err = scrForm, "", nil
+		case "esc", "q":
+			return tea.Quit
+		}
 	case scrHistory:
 		switch {
 		case k.String() == "h":
@@ -697,6 +747,77 @@ func (m *Model) listKey(k tea.KeyMsg) tea.Cmd {
 	return nil
 }
 
+// previewKey handles the live thread start found: scroll it, end it, or ask
+// before throwing it away.
+func (m *Model) previewKey(k tea.KeyMsg) tea.Cmd {
+	m.err = nil
+	page := max(1, m.previewRows()-1)
+	switch k.String() {
+	case "up", "k":
+		m.scroll--
+	case "down", "j":
+		m.scroll++
+	case "pgup", "b":
+		m.scroll -= page
+	case "pgdown", " ", "f":
+		m.scroll += page
+	case "home", "g":
+		m.scroll = 0
+	case "end", "G":
+		m.scroll = m.maxScroll()
+	case "e":
+		a, sp, now := m.app, m.space, m.now
+		return m.run("Ending the thread", func(ctx context.Context) tea.Msg {
+			t, err := a.End(ctx, sp)
+			if err != nil {
+				return clearedMsg{err: err}
+			}
+			done := "Ended. Final score: " + t.Score().Line(now()) + ". The record stays in the pundit's store and on the outlets, and any waiting drafts are gone."
+			return clearedMsg{done: done}
+		})
+	case "x":
+		m.screen = scrDiscard
+	case "esc", "q":
+		return tea.Quit
+	}
+	m.scroll = max(0, min(m.scroll, m.maxScroll()))
+	return nil
+}
+
+// discardKey is the answer to "throw it all away?". Only y and m do anything.
+// Every other key backs out, so a slip can't delete a thread.
+func (m *Model) discardKey(k tea.KeyMsg) tea.Cmd {
+	a, sp, id := m.app, m.space, m.preview.Thread.ID
+	discard := func(deleteFile bool) tea.Cmd {
+		return m.run("Discarding the thread", func(ctx context.Context) tea.Msg {
+			d, err := a.Discard(ctx, sp, id, deleteFile)
+			if err != nil {
+				return clearedMsg{err: err}
+			}
+			done := "Discarded. The thread and its drafts are gone from the pundit's store, as if it never started. Posts already sent stay where they are."
+			if d.MarkdownFile != "" {
+				done += " Deleted " + d.MarkdownFile + "."
+			}
+			return clearedMsg{done: done}
+		})
+	}
+	switch k.String() {
+	case "y":
+		return discard(false)
+	case "m":
+		if m.canDeleteFile() {
+			return discard(true)
+		}
+	}
+	m.screen = scrPreview
+	return nil
+}
+
+// canDeleteFile is whether the thread has a Markdown file a discard may delete.
+func (m *Model) canDeleteFile() bool {
+	return m.preview.MarkdownFile != "" && m.preview.MarkdownErr == nil
+}
+
 func (m *Model) postUnsent() tea.Cmd {
 	a, sp := m.app, m.space
 	return m.run("Posting what didn't go out", func(ctx context.Context) tea.Msg {
@@ -747,6 +868,9 @@ func (m *Model) View() string {
 func (m *Model) header() string {
 	t := m.status.Thread
 	switch {
+	case m.kind == Start && t.ID != "":
+		// The score is in the preview itself.
+		return bold.Render("🎙️ " + app.Title(t))
 	case m.kind == Start:
 		return bold.Render("🎙️ New thread · " + m.space.Label)
 	case t.ID != "":
@@ -785,6 +909,12 @@ func (m *Model) body() string {
 		return m.askView()
 	case scrPostFailed:
 		return m.postFailedView()
+	case scrPreview:
+		return m.previewView()
+	case scrDiscard:
+		return m.discardView()
+	case scrCleared:
+		return m.wrap(good.Render(m.final)) + "\n"
 	case scrHistory:
 		return m.wrap(warn.Render(upperFirst(m.err.Error())+".")) + "\n"
 	case scrDone:
@@ -837,6 +967,15 @@ func (m *Model) keys() string {
 			return "[i] sign in   [r] post again   [esc] close and post later"
 		}
 		return "[r] post again   [esc] close and post later"
+	case scrPreview:
+		return "[↑↓] scroll   [e] end it   [x] discard it all   [esc] close, changing nothing"
+	case scrDiscard:
+		if m.canDeleteFile() {
+			return "[y] discard   [m] discard and delete the file   [any other key] back"
+		}
+		return "[y] discard   [any other key] back"
+	case scrCleared:
+		return "[n] start a new thread   [esc] close"
 	case scrHistory:
 		return "[h] re-anchor at HEAD   [esc] close"
 	case scrDone:
@@ -1061,6 +1200,110 @@ func (m *Model) askView() string {
 	brief := m.status.Thread.CurrentBrief().Text
 	b.WriteString("\n" + m.wrap(faint.Render("The brief: "+brief)) + "\n")
 	return b.String()
+}
+
+// previewLines are the live thread's lines, wrapped to the popup's width.
+func (m *Model) previewLines() []string {
+	var out []string
+	for _, l := range m.preview.Lines() {
+		if l == "" {
+			out = append(out, "")
+			continue
+		}
+		// A wrapped line keeps its indent, so calls and outlets stay under
+		// their entry.
+		body := strings.TrimLeft(l, " ")
+		indent := strings.Repeat(" ", len(l)-len(body))
+		for _, w := range strings.Split(lipgloss.NewStyle().Width(max(10, m.width-len(indent))).Render(body), "\n") {
+			out = append(out, indent+strings.TrimRight(w, " "))
+		}
+	}
+	return out
+}
+
+// previewRows is how many lines of the preview fit, leaving room for the
+// header, the line saying where you are, the keys and any error.
+func (m *Model) previewRows() int {
+	used := 4 + lipgloss.Height(m.wrap(m.keys()))
+	if m.err != nil {
+		used += 1 + lipgloss.Height(m.wrap(upperFirst(m.err.Error())))
+	}
+	return max(3, m.height-used)
+}
+
+// maxScroll is as far down as the preview scrolls.
+func (m *Model) maxScroll() int {
+	if m.screen != scrPreview {
+		return 0
+	}
+	return max(0, len(m.previewLines())-m.previewRows())
+}
+
+func (m *Model) previewView() string {
+	lines := m.previewLines()
+	rows := m.previewRows()
+	from := max(0, min(m.scroll, len(lines)-rows))
+	to := min(len(lines), from+rows)
+	var b strings.Builder
+	for _, l := range lines[from:to] {
+		switch {
+		case l == "On the record:" || l == "The ledger, written blind:":
+			l = bold.Render(l)
+		case strings.HasPrefix(strings.TrimSpace(l), string(engine.CallDrift)+" "):
+			l = warn.Render(l)
+		}
+		b.WriteString(l + "\n")
+	}
+	where := "All of it shown."
+	if len(lines) > rows {
+		where = fmt.Sprintf("Lines %d to %d of %d.", from+1, to, len(lines))
+		if to < len(lines) {
+			where += " More below."
+		}
+	}
+	b.WriteString(faint.Render(where) + "\n")
+	return b.String()
+}
+
+func (m *Model) discardView() string {
+	p := m.preview
+	drafts := "its drafts"
+	if p.Drafts > 0 {
+		drafts = "its " + plural(p.Drafts, "draft", "drafts")
+	}
+	parts := []string{
+		bold.Render("Discard this thread?"),
+		m.wrap("The thread and " + drafts + " are deleted from the pundit's store, as if it never started. A new thread can start on this Space straight after."),
+	}
+	// The Markdown file has its own choice below, when it can go.
+	var sent []string
+	for _, n := range p.Thread.Outlets {
+		if n == "markdown" && m.canDeleteFile() {
+			continue
+		}
+		for _, e := range p.Thread.Entries {
+			if e.Refs[n] != "" {
+				sent = append(sent, n)
+				break
+			}
+		}
+	}
+	if len(sent) > 0 {
+		note := "Posts already on " + strings.Join(sent, " and ") + " stay there."
+		if slices.Contains(sent, "thoughts") {
+			note += " Thoughts can't be unposted."
+		}
+		parts = append(parts, m.wrap(warn.Render(note)))
+	}
+	switch {
+	case p.MarkdownErr != nil:
+		parts = append(parts, m.wrap(faint.Render("The Markdown file is kept: "+p.MarkdownErr.Error())))
+	case p.MarkdownFile != "":
+		parts = append(parts,
+			m.wrap("The thread's Markdown file is kept unless you ask for it to go too:")+"\n"+m.wrap(faint.Render(p.MarkdownFile)),
+			"  y  discard it, keep the Markdown file\n  m  discard it and delete the Markdown file")
+	}
+	return strings.Join(parts, "\n\n") + "\n"
 }
 
 func (m *Model) postFailedView() string {

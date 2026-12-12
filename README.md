@@ -494,7 +494,7 @@ type Outlet interface {
 ```
 
 `Ref` is an opaque string the outlet owns, like `thoughts:Qgra5yV0CQHw` or
-`markdown:~/pundit/swm.cc/2026-12-12-dark-mode.md#4`. The pundit stores it and
+`markdown:/home/you/pundit/swm.cc/2026-12-12-dark-mode.md#4`. The pundit stores it and
 hands it back. It never looks inside.
 
 Then it runs the shared outlet tests:

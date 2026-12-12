@@ -203,11 +203,11 @@ func entry(p outlet.Post) []byte {
 	var b bytes.Buffer
 	b.WriteString(entryPrefix)
 	fmt.Fprintf(&b, "**%s** ", stamp(p))
-	switch p.Kind {
-	case engine.KindCheckpoint:
-		b.WriteString("🙋 ")
-	case engine.KindRebrief:
-		b.WriteString("🔄 ")
+	// The pundit posts checkpoints and rebriefs with their marker already on, so
+	// it's only added when the text doesn't start with it.
+	marker := map[engine.Kind]string{engine.KindCheckpoint: "🙋 ", engine.KindRebrief: "🔄 "}[p.Kind]
+	if marker != "" && !strings.HasPrefix(p.Text, strings.TrimSpace(marker)) {
+		b.WriteString(marker)
 	}
 	b.WriteString(escape(p.Text))
 	if p.Kind == engine.KindReply && p.Score != "" {

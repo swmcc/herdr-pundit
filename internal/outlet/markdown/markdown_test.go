@@ -91,8 +91,9 @@ func TestGoldenThread(t *testing.T) {
 			Text: "Next I'm saving the choice to localStorage"},
 		{Kind: engine.KindReply, At: at(2 * time.Hour), Score: "For 4 · Support 1 · Drift 2",
 			Text: "🎙️ Two commits on the *footer* and a <b>new</b> [font](https://example.com). That's drift 🟨"},
+		// The pundit posts a rebrief with its marker on. It mustn't be doubled.
 		{Kind: engine.KindRebrief, At: at(26 * time.Hour),
-			Text: "Dark mode toggle, and the footer while I'm there"},
+			Text: "🔄 Dark mode toggle, and the footer while I'm there"},
 	}
 	for _, p := range posts {
 		p.Thread = th

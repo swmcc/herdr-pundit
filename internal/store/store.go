@@ -180,6 +180,21 @@ func (s *Store) Update(ctx context.Context, repo string, fn func(*engine.Thread)
 	return t, nil
 }
 
+// PostLock is held while a thread's entries are posted to its outlets, so two
+// popups never post the same entry twice. It's separate from the thread's own
+// lock, because posting is slow and loading the thread mustn't wait for it. Call
+// the returned func to let go.
+func (s *Store) PostLock(ctx context.Context, repo string) (func(), error) {
+	if repo == "" {
+		return nil, errors.New("waiting to post: no Space directory")
+	}
+	l, err := lock(ctx, filepath.Join(s.root, "threads", Key(repo)+".post.lock"), exclusive)
+	if err != nil {
+		return nil, fmt.Errorf("waiting to post for %s: %w", repo, err)
+	}
+	return l.unlock, nil
+}
+
 // safeID is what a draft ID may look like, so it's always a plain file name.
 var safeID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 

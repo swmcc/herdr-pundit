@@ -322,6 +322,34 @@ func TestLockHonoursContext(t *testing.T) {
 	}
 }
 
+func TestPostLock(t *testing.T) {
+	s, _ := openStore(t)
+	repo := "/Users/swm/Code/posting"
+	release, err := s.PostLock(context.Background(), repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := s.PostLock(ctx, repo); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("a second PostLock while held: err = %v, want the context's deadline", err)
+	}
+	if _, _, err := s.Load(ctx, repo); err != nil {
+		t.Errorf("loading the thread mustn't wait for posting: %v", err)
+	}
+
+	release()
+	again, err := s.PostLock(context.Background(), repo)
+	if err != nil {
+		t.Fatalf("PostLock after letting go: %v", err)
+	}
+	again()
+	if _, err := s.PostLock(context.Background(), ""); err == nil {
+		t.Error("PostLock with no Space directory should fail")
+	}
+}
+
 func TestDrafts(t *testing.T) {
 	ctx := context.Background()
 	s, root := openStore(t)

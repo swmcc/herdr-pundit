@@ -2,7 +2,7 @@
 //
 // pundit.toml names the models, the defaults for a new thread and the outlets'
 // settings. Everything has a default, so no file at all is a working
-// setup: a local Ollama model, the sport pundit and Markdown.
+// setup: Claude through `claude -p`, the sport pundit and Markdown.
 //
 // Three pundits are built in and embedded in the binary. A file in the config
 // directory's pundits/ with the same name replaces one.
@@ -243,7 +243,7 @@ func Load(fsys fs.FS, getenv func(string) string) (*Config, error) {
 }
 
 // apply lays pundit.toml over the defaults. A model with the same name as a
-// default replaces it, so the built-in pundits always have "local" to run on.
+// default replaces it, so the built-in pundits always have "claude" to run on.
 func apply(cfg *Config, data []byte) error {
 	var f fileConfig
 	if err := decodeStrict(data, &f); err != nil {

@@ -496,10 +496,10 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] Prove what herdr passes to a `workspace` action (Space id, cwd) and whether popups can return a value ([docs/herdr.md](docs/herdr.md))
 - [x] Project skeleton, manifest, Makefile and CI
 - [x] The engine boundary test
-- [ ] Engine: threads, briefs, checkpoints and changing the brief
-- [ ] Engine: drift calls, validation and the score
+- [x] Engine: threads, briefs, checkpoints and changing the brief
+- [x] Engine: drift calls, validation and the score
 - [ ] Engine: the describe and judge prompts, with golden files
-- [ ] Engine: the ledger
+- [x] Engine: the ledger
 - [ ] Engine: the reply rules, fuzzed
 - [ ] `gitlog`: commits and diff stats since the last reply
 - [ ] `Backend` interface and `backendtest`

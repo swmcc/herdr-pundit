@@ -1,0 +1,32 @@
+{
+  "ID": "t1",
+  "Repo": "/code/app",
+  "Space": "app",
+  "Pundit": "sport",
+  "Outlets": ["markdown"],
+  "Entries": [
+    {"Kind": "brief", "Text": "dark mode, one hour", "At": "2026-12-12T10:00:00Z", "Head": "a0a0a0a"},
+    {
+      "Kind": "reply", "Text": "⚽ One for the plan, one for the scaffolders.", "At": "2026-12-12T10:15:00Z", "Head": "c1c1c1c",
+      "Pundit": "sport",
+      "Description": "Added a theme toggle and a vite build pipeline.",
+      "Calls": [
+        {"Commit": {"Hash": "b1b1b1b", "Subject": "add theme toggle"}, "Call": "for"},
+        {"Commit": {"Hash": "c1c1c1c", "Subject": "add vite build pipeline"}, "Call": "drift"}
+      ]
+    },
+    {"Kind": "checkpoint", "Text": "the toggle needs a settings page", "At": "2026-12-12T10:16:00Z", "Head": "c1c1c1c"},
+    {"Kind": "checkpoint", "Text": "settings need a user model", "At": "2026-12-12T10:25:00Z", "Head": "c1c1c1c"},
+    {"Kind": "checkpoint", "Text": "users need auth", "At": "2026-12-12T10:30:00Z", "Head": "c1c1c1c"},
+    {
+      "Kind": "reply", "Text": "⚽ They've lost the plot and the plan.", "At": "2026-12-12T10:40:00Z", "Head": "f1f1f1f",
+      "Pundit": "sport",
+      "Description": "Fixed a flaky test, added a settings page and a user model.",
+      "Calls": [
+        {"Commit": {"Hash": "d1d1d1d", "Subject": "fix flaky test"}, "Call": "support"},
+        {"Commit": {"Hash": "e1e1e1e", "Subject": "add settings page"}, "Call": "drift"},
+        {"Commit": {"Hash": "f1f1f1f", "Subject": "add user model"}, "Call": "drift"}
+      ]
+    }
+  ]
+}

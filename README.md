@@ -14,11 +14,11 @@ to a Markdown file, to [Thoughts](https://github.com/swmcc/thoughts) or anywhere
 has written an outlet for.
 
 > **Status: building v0.1.** This README was written before the code and is still
-> the spec. The engine, the backends, the Markdown and Thoughts outlets, the store
-> and the built-in pundits are built and tested. The popups that make it usable from
-> herdr are in progress, so you can't use it yet. Nothing has been measured against
-> real judgements yet either: that's the next milestone, [v0.1.x](#v01x--calibrate).
-> Opinions on the design are very welcome.
+> the spec. The engine, the backends, the Markdown and Thoughts outlets, the store,
+> the built-in pundits and the popups are built and tested, and the popups work from
+> a local checkout (`make link`). There's no release yet. Nothing has been measured
+> against real judgements yet either: that's the next milestone,
+> [v0.1.x](#v01x--calibrate). Opinions on the design are very welcome.
 
 ```
 🌙 Adding dark mode to swm.cc tonight. Should take an hour.
@@ -199,11 +199,24 @@ ollama pull llama3.1:8b
    [a] approve   [e] edit   [c] change a call   [r] try again   [s] skip
    ```
 
-   Press `a` and it goes to every outlet the thread uses.
+   Press `a` and it goes to every outlet the thread uses. `e` lets you rewrite
+   the reply, and the rules below still apply to your edit. `c` picks a commit
+   and `f`, `s` or `d` changes its call to for, support or drift. `r` throws the
+   draft away and asks again. `s` bins it, and the next draft covers the same
+   commits. Esc stops the model while it's thinking.
+
+   If an outlet fails, what reached the others is recorded and the popup offers
+   to post again. Posting again only sends a post where it's missing, never
+   twice. If Thoughts has signed you out, press `i` to sign in and it carries on.
+   Anything still unsent goes out with your next post, or from **Pundit: drafts**.
+
+   If the history was rewritten since the pundit last spoke (a rebase, say), it
+   says so and offers to carry on from HEAD. The commits in between aren't called.
 
 5. Before the next bit of work, run **Pundit: checkpoint** and say what you're
    about to do. It's posted as a reply in your words, marked 🙋. If the
-   checkpoint doesn't serve the brief, the pundit says so before you start.
+   checkpoint doesn't serve the brief, the pundit says so and asks before it's
+   posted.
 
 6. If the plan really has changed, run **Pundit: change the brief**. The new brief
    is posted marked 🔄 and the score starts again. That's the difference between
@@ -326,8 +339,8 @@ The short version, with the full reasoning in [docs/drift.md](docs/drift.md):
 - **Always against the brief.** Checkpoints are where drift hides: each looks fine
   next to the last, and five later you're building auth. See
   [ADR 0004](docs/adr/0004-judge-against-the-brief.md).
-- **Calls are checked in code.** Every new commit gets exactly one call or there's
-  no score. The pundit never guesses one.
+- **Calls are checked in code.** Every new commit gets exactly one call. If the
+  model gets that wrong twice there's no draft. The pundit never guesses one.
 - **You can overrule it.** Change any call in the draft before approving.
 - **It's a prompt to look, not a metric.** Split your commits to game it and the
   sarcastic pundit will notice. The score also depends on how your agents commit:
@@ -365,10 +378,27 @@ An outlet is somewhere replies go. v0.1 ships two:
 | `markdown` | One file per thread, `~/pundit/<space>/<date>-<slug>.md` by default | None |
 | `thoughts` | A [Thoughts](https://github.com/swmcc/thoughts) site, through its MCP server | 140 code points |
 
+Markdown files go somewhere else with `root` under `[outlets.markdown]` in
+`pundit.toml`. A new thread starts with the outlets in `[defaults] outlets`, and
+you can change them in the start popup.
+
 ### Thoughts
 
+Point the pundit at your site in `pundit.toml`. Without a `url` the outlet isn't
+offered.
+
+```toml
+# pundit.toml
+[outlets.thoughts]
+url = "https://thoughts.swm.cc"   # https, or http on localhost for a local site
+
+[defaults]
+outlets = ["markdown", "thoughts"]
+```
+
 The pundit signs in to Thoughts as its own OAuth client, the same way Claude Code
-does. The first time, it opens your browser, you sign in and press Allow. After
+does. The first time it posts, Thoughts says you're signed out and the popup
+offers to sign in: press `i`, it opens your browser, you sign in and press Allow. After
 that, posts are marked as written by an agent and show `herdr-pundit` as the
 client.
 
@@ -390,8 +420,8 @@ so refreshing is done under a lock. Two pundits refreshing at once would otherwi
 lock you out.
 
 If Thoughts turns the pundit down (you deleted its client or the refresh token
-expired after 90 days), posting fails with a clear "signed out" error and you sign
-in again. Thoughts has no admin page for clients yet, so deleting one means a Rails
+expired after 90 days), posting fails with a clear "signed out" error and the
+popup offers to sign in again. Thoughts has no admin page for clients yet, so deleting one means a Rails
 console: `Oauth::Client.where(client_name: "herdr-pundit").destroy_all`.
 
 ### Writing an outlet
@@ -465,7 +495,8 @@ internal/backend/      the Backend interface and backendtest
 internal/backend/openai/
 internal/backend/claudecli/
 internal/config/       pundit.toml, pundits and the built-ins
-internal/herdr/        the herdr adapter: actions, popups, Spaces
+internal/herdr/        what herdr passes actions and popups: the Space and directories
+internal/ui/           the popups, thin over internal/app
 internal/gitlog/       commits and diff stats since a ref
 internal/store/        thread state on disk
 internal/app/          the glue: draft, approve, post
@@ -547,7 +578,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] `thoughts` outlet, with OAuth sign-in, keychain and locked refresh
 - [x] Built-in pundits: sport, sarcastic and serious
 - [x] Thread state and drafts on disk, keyed by the Space's directory
-- [ ] Popups: start, have your say, checkpoint, change the brief and drafts
+- [x] Popups: start, have your say, checkpoint, change the brief and drafts
 - [ ] CONTRIBUTING.md, with a worked example of adding an outlet
 - [ ] Release binaries and checksums
 - [ ] Release v0.1

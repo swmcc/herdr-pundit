@@ -1,0 +1,8 @@
+# 2026-12-12 Add a dark mode toggle to the settings page
+
+Started at 09:00 in swm.cc.
+
+- **09:42** 🎙️ Three on the brief and a lint fix. Textbook stuff from the back four ⚽ *(For 3 · Support 1 · Drift 0)*
+- **10:15** 🙋 Next I'm saving the choice to localStorage
+- **11:00** 🎙️ Two commits on the \*footer\* and a \<b\>new\</b\> \[font\](https://example.com). That's drift 🟨 *(For 4 · Support 1 · Drift 2)*
+- **2026-12-13 11:00** 🔄 Dark mode toggle, and the footer while I'm there

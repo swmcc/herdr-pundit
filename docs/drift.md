@@ -84,8 +84,8 @@ Each new commit is marked as one of:
 
 The model returns these as structured output, and the engine checks it: every new
 commit gets exactly one call, and nothing else is accepted. If the output doesn't
-parse, the pundit retries once and then drafts without a score rather than invent
-one.
+parse or the calls are wrong, the pundit retries once with the problem fed back.
+If that fails too there's no draft. It never invents a call.
 
 ### 3. The score
 

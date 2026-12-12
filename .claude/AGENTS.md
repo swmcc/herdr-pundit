@@ -27,8 +27,9 @@ internal/backend/      the Backend interface, backendtest and each backend
 internal/config/       pundit.toml, pundits and the built-ins
 internal/gitlog/       commits and diff stats since a ref
 internal/store/        thread state and drafts on disk
-internal/herdr/        what herdr passes us, and the popups
+internal/herdr/        what herdr passes us: the Space and the directories
 internal/app/          the glue: draft, approve, post. Calls everything else
+internal/ui/           the popups, thin over internal/app
 ```
 
 **The engine is pure** ([ADR 0003](../docs/adr/0003-pure-engine.md)). It takes plain

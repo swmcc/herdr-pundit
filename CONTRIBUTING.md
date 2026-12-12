@@ -3,8 +3,8 @@
 Thanks for looking. The most useful contributions are new pundits, new outlets and
 arguments with the design.
 
-> The code doesn't exist yet. Until v0.1 ships, this describes how things will
-> work. Arguments with the design are especially welcome now, while they're cheap.
+> v0.1 isn't released yet. Arguments with the design are especially welcome now,
+> while they're cheap.
 
 ## Start with an issue
 
@@ -25,15 +25,36 @@ make check
 `make check` runs `go test -race ./...`, `go vet`, `staticcheck` and
 `govulncheck`. It must pass before every push. CI runs the same thing.
 
+## Developing
+
+`make link` builds the plugin and links it into your local herdr, and
+`make unlink` takes it out again.
+
+To try prompts and models without herdr, run the pipeline on any repository:
+
+```bash
+make build
+bin/pundit dev draft --repo ~/Code/swm.cc --brief "Adding dark mode tonight" --since abc1234
+```
+
+It describes the commits after `--since` (the commit the brief was written at,
+the first commit by default), judges them against the brief, runs the reply rules
+and prints the calls, the score and the reply. It posts nothing and saves nothing.
+`--model` picks another `[models]` entry, `--model-name` swaps the model itself
+(`--model claude --model-name haiku`), `--pundit` picks the voice and `--verbose`
+prints every prompt and the model's raw answers.
+
 ## How the code is laid out
 
 ```
 internal/engine/       pure logic: threads, drift, prompts, reply rules
 internal/outlet/       the Outlet interface, outlettest and each outlet
 internal/backend/      the Backend interface, backendtest and each backend
-internal/herdr/        actions and popups
+internal/herdr/        what herdr passes actions and popups
 internal/gitlog/       commits and diff stats
 internal/store/        thread state on disk
+internal/app/          the flows: start, draft, approve, post
+internal/ui/           the popups, thin over internal/app
 ```
 
 The engine doesn't touch the outside world, and a test fails the build if it tries
@@ -139,8 +160,9 @@ working example, read `internal/outlet/outlettest/outlettest_test.go`.
 
 Only add tests of your own for things specific to the service, like its auth flow.
 
-**4. Register it** in `internal/outlet/registry.go` and document it in the README's
-outlet table.
+**4. Register it** in `Outlets` in `internal/app/wire.go`, with its settings in
+`internal/config`, and document it in the README's outlet table. The start popup
+offers every outlet that's set up.
 
 Backends work the same way, with `backendtest.Run`.
 

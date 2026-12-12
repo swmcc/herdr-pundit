@@ -53,6 +53,9 @@ type Draft struct {
 	Created time.Time
 	// Attempts is how many times the model was asked for this draft.
 	Attempts int
+	// OneOff is the instruction this reply alone was asked for, so trying again
+	// asks for it too. A standing instruction lives on the thread instead.
+	OneOff string
 }
 
 // Store is thread state and drafts under one root directory.

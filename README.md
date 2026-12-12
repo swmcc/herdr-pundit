@@ -243,7 +243,8 @@ ollama pull llama3.1:8b
    Press `a` and it goes to every outlet the thread uses. `e` lets you rewrite
    the reply, and the rules below still apply to your edit. `c` picks a commit
    and `f`, `s` or `d` changes its call to for, support or drift. `r` throws the
-   draft away and asks again. `s` bins it, and the next draft covers the same
+   draft away and asks again, with the same one-off instruction if you gave one.
+   The draft shows that instruction so you can see what it was asked for. `s` bins it, and the next draft covers the same
    commits. Esc stops the model while it's thinking.
 
    If an outlet fails, what reached the others is recorded and the popup offers

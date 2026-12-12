@@ -148,7 +148,6 @@ type Model struct {
 	// The say form.
 	instr    input
 	oneOff   bool
-	lastOne  string
 	fromList bool
 
 	// The checkpoint and rebrief forms.
@@ -577,9 +576,6 @@ func (m *Model) submit() tea.Cmd {
 		})
 	case Say:
 		req := app.SayRequest{Instruction: m.instr.String(), Standing: !m.oneOff}
-		if m.oneOff {
-			m.lastOne = req.Instruction
-		}
 		return m.run("Reading the new commits", func(ctx context.Context) tea.Msg {
 			r, err := a.Say(ctx, sp, req)
 			return reviewMsg{review: r, err: err}
@@ -695,9 +691,8 @@ func (m *Model) reviewKey(k tea.KeyMsg) tea.Cmd {
 			m.mode = reviewCalls
 		}
 	case "r":
-		oneOff := m.lastOne
 		return m.run("Trying again", func(ctx context.Context) tea.Msg {
-			r, err := a.Retry(ctx, sp, id, oneOff)
+			r, err := a.Retry(ctx, sp, id)
 			return reviewMsg{review: r, err: err}
 		})
 	case "s":
@@ -1130,8 +1125,14 @@ func (m *Model) reviewView() string {
 	if to < len(calls) {
 		b.WriteString(faint.Render(fmt.Sprintf("  … %d more", len(calls)-to)) + "\n")
 	}
-	if desc := d.Entry.Description; desc != "" {
-		b.WriteString("\n" + m.wrap(faint.Render("What happened: "+desc)) + "\n")
+	if desc, once := d.Entry.Description, d.OneOff; desc != "" || once != "" {
+		b.WriteString("\n")
+		if desc != "" {
+			b.WriteString(m.wrap(faint.Render("What happened: "+desc)) + "\n")
+		}
+		if once != "" {
+			b.WriteString(m.wrap(faint.Render("Asked for this reply only: "+once)) + "\n")
+		}
 	}
 	b.WriteString("\n")
 	if m.mode == reviewEdit {

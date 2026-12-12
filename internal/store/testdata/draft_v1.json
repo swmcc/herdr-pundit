@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "d1e2f3",
+  "thread_id": "t-0001",
+  "entry": {
+    "kind": "reply",
+    "text": "🎙️ A CSS variable! Scenes! 🏆",
+    "at": "2026-12-12T20:40:00Z",
+    "head": "c0ffee1",
+    "pundit": "sport",
+    "calls": [
+      {
+        "commit": {
+          "hash": "c0ffee1",
+          "subject": "use a CSS variable for the background",
+          "when": "2026-12-12T20:35:00Z"
+        },
+        "call": "for"
+      }
+    ],
+    "description": "Moved the background colour into a CSS variable."
+  },
+  "batch": {
+    "commits": [
+      {
+        "hash": "c0ffee1",
+        "subject": "use a CSS variable for the background",
+        "when": "2026-12-12T20:35:00Z"
+      }
+    ],
+    "stat": [
+      {
+        "path": "assets/site.css",
+        "added": 3,
+        "deleted": 1
+      },
+      {
+        "path": "assets/moon.png",
+        "binary": true
+      }
+    ],
+    "from": "e4f5a6b",
+    "to": "c0ffee1"
+  },
+  "score": "for 2 · drift 1",
+  "created": "2026-12-12T20:41:00Z",
+  "attempts": 2
+}

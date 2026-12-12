@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "t-0001",
+  "repo": "/Users/swm/Code/swm.cc",
+  "space": "swm.cc",
+  "pundit": "sport",
+  "outlets": [
+    "markdown",
+    "thoughts"
+  ],
+  "instruction": "Keep it short.",
+  "entries": [
+    {
+      "kind": "brief",
+      "text": "🌙 Adding dark mode to swm.cc tonight.",
+      "at": "2026-12-12T20:00:00Z",
+      "head": "0000aaa"
+    },
+    {
+      "kind": "reply",
+      "text": "🎙️ A toggle, then a build pipeline nobody asked for 🟥",
+      "at": "2026-12-12T20:25:00Z",
+      "head": "e4f5a6b",
+      "pundit": "sport",
+      "calls": [
+        {
+          "commit": {
+            "hash": "a1b2c3d",
+            "subject": "add theme toggle",
+            "when": "2026-12-12T20:10:00Z"
+          },
+          "call": "for"
+        },
+        {
+          "commit": {
+            "hash": "e4f5a6b",
+            "subject": "add vite build pipeline",
+            "when": "2026-12-12T20:20:00Z"
+          },
+          "call": "drift"
+        }
+      ],
+      "description": "Added a theme toggle, then a Vite build pipeline.",
+      "refs": {
+        "markdown": "swm.cc.md#3",
+        "thoughts": "thoughts:Qgra5yV0CQHw"
+      }
+    },
+    {
+      "kind": "checkpoint",
+      "text": "🙋 Checkpoint: rewriting the router next.",
+      "at": "2026-12-12T20:30:00Z",
+      "head": "e4f5a6b",
+      "off_brief": true,
+      "verdict": "The router isn't dark mode."
+    }
+  ],
+  "ended": true
+}

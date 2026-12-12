@@ -13,8 +13,12 @@ score and drafts a reply in character. You approve it, edit it or bin it. Approv
 to a Markdown file, to [Thoughts](https://github.com/swmcc/thoughts) or anywhere else someone
 has written an outlet for.
 
-> **Status: designing v0.1.** This README was written before the code. It's the
-> spec, and nothing below works yet. Opinions on the design are very welcome.
+> **Status: building v0.1.** This README was written before the code and is still
+> the spec. The engine, the backends, the Markdown and Thoughts outlets, the store
+> and the built-in pundits are built and tested. The popups that make it usable from
+> herdr are in progress, so you can't use it yet. Nothing has been measured against
+> real judgements yet either: that's the next milestone, [v0.1.x](#v01x--calibrate).
+> Opinions on the design are very welcome.
 
 ```
 🌙 Adding dark mode to swm.cc tonight. Should take an hour.
@@ -326,7 +330,12 @@ The short version, with the full reasoning in [docs/drift.md](docs/drift.md):
   no score. The pundit never guesses one.
 - **You can overrule it.** Change any call in the draft before approving.
 - **It's a prompt to look, not a metric.** Split your commits to game it and the
-  sarcastic pundit will notice.
+  sarcastic pundit will notice. The score also depends on how your agents commit:
+  one big commit and twenty small ones for the same work score very differently
+  ([#40](https://github.com/swmcc/herdr-pundit/issues/40)).
+- **Support is where drift could hide.** An unsure model can call drift support,
+  and support counts for neither side. v0.1.x shows support in the score and makes
+  every support call say which part of the brief it serves ([#35](https://github.com/swmcc/herdr-pundit/issues/35)) ([#36](https://github.com/swmcc/herdr-pundit/issues/36)).
 
 It can't tell you the code works. It sees subjects and file names, not code. Tests
 and review do that job. The pundit does the one they can't: noticing you've stopped
@@ -543,13 +552,32 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [ ] Release binaries and checksums
 - [ ] Release v0.1
 
+### v0.1.x · Calibrate
+
+Find out whether the judge is right before it does anything on its own. Everything
+in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
+
+- [ ] An eval set: labelled commits, an agreement score and `make eval`, run
+  against a local model and Claude ([#34](https://github.com/swmcc/herdr-pundit/issues/34)). See [docs/evals.md](docs/evals.md)
+- [ ] Show support in the score, so it can't hide drift ([#35](https://github.com/swmcc/herdr-pundit/issues/35))
+- [ ] A support call names the part of the brief it serves ([#36](https://github.com/swmcc/herdr-pundit/issues/36))
+- [ ] Merge and squash commits: call the commits inside, not the merge ([#37](https://github.com/swmcc/herdr-pundit/issues/37))
+- [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))
+- [ ] ADR: let the pundit read commit bodies, measured with the evals first ([#39](https://github.com/swmcc/herdr-pundit/issues/39))
+- [ ] Say plainly that the score depends on how agents commit ([#40](https://github.com/swmcc/herdr-pundit/issues/40))
+- [ ] Thoughts: one OAuth client per machine, and a way to revoke it ([#32](https://github.com/swmcc/herdr-pundit/issues/32))
+
+No new outlets until the eval set exists.
+
 ### v0.2 · Live commentary
 
 - [ ] Prove `pane.agent_status_changed` can trigger a plugin `[[events]]` command
-- [ ] Auto mode: a draft each time an agent in the Space finishes, with a rate limit
+- [ ] Auto mode: a draft each time an agent in the Space finishes, with a rate
+  limit. Only once the evals say the default model agrees with people often enough ([#41](https://github.com/swmcc/herdr-pundit/issues/41))
+- [ ] The pundit outside herdr: a `pundit` CLI and a git hook ([#42](https://github.com/swmcc/herdr-pundit/issues/42))
+- [ ] Take the brief from the pull request or issue ([#43](https://github.com/swmcc/herdr-pundit/issues/43))
 - [ ] One thread across several Spaces, with a branch per Space
 - [ ] A pundit per Space, so a thread can have a commentary team
-- [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger
 - [ ] A drift score per Space when one brief spans several agents
 - [ ] Show the pundit beside the Space in the sidebar
 
@@ -561,8 +589,8 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
   against the diff stat
 - [ ] Read the `Quadrant:` and `Gate:` trailers from the NIDC talk's control 5, and
   call drift louder in the hard-to-undo corners
-- [ ] 🙋 Help wanted: a Bluesky outlet
-- [ ] 🙋 Help wanted: a Mastodon outlet
+- [ ] 🙋 Help wanted, once the evals exist: a Bluesky outlet
+- [ ] 🙋 Help wanted, once the evals exist: a Mastodon outlet
 
 ## Contributing
 

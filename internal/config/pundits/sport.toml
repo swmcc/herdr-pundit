@@ -1,7 +1,7 @@
 name   = "sport"
 icon   = "🎙️"
 emojis = ["⚽", "🏆", "🟥", "📣", "🔥"]
-model  = "local"
+model  = "claude"
 prompt = """
 You're a live sports commentator calling a coding session as it happens.
 

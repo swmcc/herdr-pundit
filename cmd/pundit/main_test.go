@@ -187,7 +187,7 @@ func TestDevDraft(t *testing.T) {
 	}
 
 	var out, errOut bytes.Buffer
-	code := run([]string{"dev", "draft", "--repo", r.dir, "--brief", "Adding dark mode tonight", "--config", config, "--minutes", "25"},
+	code := run([]string{"dev", "draft", "--repo", r.dir, "--brief", "Adding dark mode tonight", "--config", config, "--minutes", "25", "--model", "local"},
 		env(map[string]string{"HOME": t.TempDir()}), &out, &errOut)
 	if code != 0 {
 		t.Fatalf("code %d\nstdout:\n%s\nstderr:\n%s", code, out.String(), errOut.String())

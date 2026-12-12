@@ -129,9 +129,11 @@ And the essays the talk grew out of:
 - **Changing your mind isn't drift.** Change the brief on the record and the score
   starts again.
 - **Drafts, always.** Nothing is posted until you press a key.
-- **Local by default.** Any OpenAI-compatible endpoint works, so Ollama, LM Studio
-  or llama.cpp on your own machine cost nothing and nothing about your code leaves
-  it until you approve a post.
+- **Claude by default, local one line away.** The built-in pundits run on Claude
+  haiku through `claude -p` and your subscription, because in real runs a local 8B
+  model got calls wrong and made things up. Any OpenAI-compatible endpoint works
+  too, so Ollama, LM Studio or llama.cpp keep everything on your machine. See
+  [ADR 0013](docs/adr/0013-claude-by-default.md).
 - **Outlets.** Markdown and Thoughts in v0.1. Each outlet is one small Go
   interface with a shared test suite, so adding Bluesky or anything else is one
   file and one test file.
@@ -146,7 +148,10 @@ Requires herdr 0.9.1 or later on macOS or Linux. The pundit is a single Go binar
 The install downloads the right one for your machine and checks it against the
 release checksums. If that fails and Go is installed, it builds from source.
 
-For local models, install [Ollama](https://ollama.com) and pull a model:
+The built-in pundits use [Claude Code](https://claude.com/claude-code)'s `claude`
+command, so it needs to be installed and signed in. To keep everything on your
+machine instead, install [Ollama](https://ollama.com), pull a model and point the
+pundits at it (see [Models](#models)):
 
 ```bash
 ollama pull llama3.1:8b
@@ -161,9 +166,9 @@ ollama pull llama3.1:8b
    │ Brief:                                                    │
    │ Adding dark mode to swm.cc tonight. Should take an hour.  │
    │                                                           │
-   │ Pundit:   ▸ 🎙️ sport        llama3.1:8b (local)            │
-   │             😏 sarcastic    llama3.1:8b (local)            │
-   │             🧐 serious      claude-opus-5-5                │
+   │ Pundit:   ▸ 🎙️ sport        haiku (claude)                 │
+   │             😏 sarcastic    haiku (claude)                 │
+   │             🧐 serious      haiku (claude)                 │
    │                                                           │
    │ Outlets:  [x] markdown   [x] thoughts                     │
    ╰───────────────────────────────────────────────────────────╯
@@ -318,7 +323,7 @@ there with the same name as a built-in replaces it.
 name   = "sport"
 icon   = "🎙️"
 emojis = ["⚽", "🏆", "🟥", "📣", "🔥"]
-model  = "local"     # a [models] entry from pundit.toml
+model  = "claude"    # a [models] entry from pundit.toml
 prompt = """
 You're a live sports commentator calling a coding session.
 Commits are plays and the brief is the match plan.
@@ -337,19 +342,25 @@ Every reply starts with the pundit's icon, so readers can tell who's talking.
 
 ## Models
 
-Models are named in `pundit.toml` and pundits refer to them by name.
+Models are named in `pundit.toml` and pundits refer to them by name. These two
+are built in, and the built-in pundits use `claude`:
 
 ```toml
 # pundit.toml
+[models.claude]
+backend = "claude-cli"                    # runs `claude -p`, uses your subscription
+model   = "haiku"                         # or "sonnet", "opus" or a full model name
+
 [models.local]
 backend  = "openai"                       # any OpenAI-compatible API
 base_url = "http://localhost:11434/v1"    # Ollama
 model    = "llama3.1:8b"
-
-[models.claude]
-backend = "claude-cli"                    # runs `claude -p`, uses your subscription
-model   = "claude-opus-5-5"
 ```
+
+To run a built-in pundit locally instead, copy it into your `pundits/` folder with
+`model = "local"`, or redefine `[models.claude]` to point at something else. The
+default will change back to local when the evals say a local model is good enough
+([#34](https://github.com/swmcc/herdr-pundit/issues/34)).
 
 | Backend | Covers |
 | --- | --- |
@@ -577,7 +588,9 @@ before every push.
 - **The pundit sees commit subjects and file names, not code or terminal output.**
   Don't put secrets in commit messages.
 - **A thread is opt-in per Space.** Spaces without a thread are never read.
-- **Local models keep everything on your machine** until you approve a post.
+- **Local models keep everything on your machine** until you approve a post. The
+  default Claude model sends the commit subjects, file names and your brief to
+  Anthropic through `claude -p`, just as your coding agent already does.
 - **Model output is untrusted.** Every draft goes through the reply rules before you
   see it, and only plain text reaches an outlet.
 - **Tokens live in the system keychain.** Delete the `herdr-pundit` client in

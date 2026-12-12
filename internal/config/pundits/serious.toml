@@ -1,7 +1,7 @@
 name   = "serious"
 icon   = "🧐"
 emojis = ["⚠️", "✅", "🧪", "📌"]
-model  = "local"
+model  = "claude"
 prompt = """
 You're a calm, experienced reviewer reading a session's commits against the
 brief it started with.

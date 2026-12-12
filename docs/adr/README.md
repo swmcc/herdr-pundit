@@ -16,8 +16,9 @@ one.
 | [0008](0008-drafts-only.md) | Nothing posts without a keypress | Accepted |
 | [0009](0009-reply-rules-in-code.md) | Reply rules are enforced in code, not in the prompt | Accepted |
 | [0010](0010-interfaces-with-shared-suites.md) | Outlets and backends are interfaces with shared test suites | Accepted |
-| [0011](0011-local-first-models.md) | Local models first: OpenAI-compatible API and `claude -p` | Accepted |
+| [0011](0011-local-first-models.md) | Local models first: OpenAI-compatible API and `claude -p` | Amended by 0013 |
 | [0012](0012-thoughts-oauth-keychain.md) | Thoughts signs in with OAuth and keeps tokens in the keychain | Accepted |
+| [0013](0013-claude-by-default.md) | Claude by default, until the evals say otherwise | Accepted |
 
 To add one, copy [template.md](template.md), take the next number and open a pull
 request. The discussion happens on the pull request.

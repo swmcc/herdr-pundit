@@ -1,0 +1,4 @@
+go test fuzz v1
+string("\U0001f3f4\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f Aye")
+uint8(3)
+uint8(1)

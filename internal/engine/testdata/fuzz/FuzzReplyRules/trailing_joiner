@@ -1,0 +1,4 @@
+go test fuzz v1
+string("\U0001f9d1\u200d yes")
+uint8(2)
+uint8(0)

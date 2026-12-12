@@ -216,6 +216,98 @@ func TestRepliesRefuseRefsOutsideTheRoot(t *testing.T) {
 	}
 }
 
+func TestRemove(t *testing.T) {
+	tests := []struct {
+		name string
+		// ref makes the ref to remove, and the file that must survive if any.
+		ref     func(t *testing.T, root, outside string) (outlet.Ref, string)
+		wantErr string
+	}{
+		{
+			name: "a thread file under the root goes",
+			ref: func(t *testing.T, root, _ string) (outlet.Ref, string) {
+				r, err := New(root).Post(context.Background(), outlet.Post{Text: "Dark mode", Kind: engine.KindBrief, At: time.Now(),
+					Thread: outlet.ThreadInfo{Space: "swm.cc", Brief: "Dark mode"}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return r, ""
+			},
+		},
+		{
+			name: "a file that's already gone is fine",
+			ref: func(_ *testing.T, root, _ string) (outlet.Ref, string) {
+				return outlet.Ref("markdown:" + filepath.Join(root, "gone.md") + "#1"), ""
+			},
+		},
+		{
+			name: "a file outside the root is refused",
+			ref: func(_ *testing.T, _, outside string) (outlet.Ref, string) {
+				return outlet.Ref("markdown:" + outside + "#1"), outside
+			},
+			wantErr: "outside",
+		},
+		{
+			name: "a traversal out of the root is refused",
+			ref: func(_ *testing.T, root, outside string) (outlet.Ref, string) {
+				return outlet.Ref("markdown:" + root + "/../" + filepath.Base(filepath.Dir(outside)) + "/" + filepath.Base(outside) + "#1"), outside
+			},
+			wantErr: "outside",
+		},
+		{
+			name: "a directory under the root that links outside is refused",
+			ref: func(t *testing.T, root, outside string) (outlet.Ref, string) {
+				link := filepath.Join(root, "swm-cc")
+				if err := os.Symlink(filepath.Dir(outside), link); err != nil {
+					t.Fatal(err)
+				}
+				return outlet.Ref("markdown:" + filepath.Join(link, filepath.Base(outside)) + "#1"), outside
+			},
+			wantErr: "outside",
+		},
+		{
+			name: "a thread file that is a link is left alone",
+			ref: func(t *testing.T, root, outside string) (outlet.Ref, string) {
+				link := filepath.Join(root, "link.md")
+				if err := os.Symlink(outside, link); err != nil {
+					t.Fatal(err)
+				}
+				return outlet.Ref("markdown:" + link + "#1"), link
+			},
+			wantErr: "isn't a plain file",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			outside := filepath.Join(t.TempDir(), "elsewhere.md")
+			if err := os.WriteFile(outside, []byte("# not ours\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			r, keep := tt.ref(t, root, outside)
+			err := New(root).Remove(context.Background(), r)
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				path, _, _ := New(root).parse(r)
+				if _, err := os.Lstat(path); !os.IsNotExist(err) {
+					t.Errorf("%s is still there", path)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("err = %v, want it to mention %q", err, tt.wantErr)
+			}
+			for _, p := range []string{outside, keep} {
+				if _, err := os.Lstat(p); err != nil {
+					t.Errorf("%s went: %v", p, err)
+				}
+			}
+		})
+	}
+}
+
 func TestTextStaysPlain(t *testing.T) {
 	tests := []struct {
 		name, in, want string

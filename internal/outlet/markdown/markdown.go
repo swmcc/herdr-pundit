@@ -178,11 +178,61 @@ func (m *Markdown) parse(r outlet.Ref) (string, int, error) {
 		return "", 0, fmt.Errorf("not a markdown ref: %q", r)
 	}
 	path := filepath.Clean(s[:i])
-	rel, err := filepath.Rel(m.root, path)
-	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.Ext(path) != ".md" {
+	if !inside(m.root, path) || filepath.Ext(path) != ".md" {
 		return "", 0, fmt.Errorf("markdown ref %q is outside %s", r, m.root)
 	}
 	return path, n, nil
+}
+
+// File is the thread file a ref points into. A ref outside the root is refused.
+func (m *Markdown) File(r outlet.Ref) (string, error) {
+	path, _, err := m.parse(r)
+	return path, err
+}
+
+// Remove deletes the thread file a ref points into, for a thread you've
+// discarded. It only ever deletes a regular file that is still inside the root
+// once every symlink is resolved, so a link can't send it anywhere else. A file
+// that's already gone is fine.
+func (m *Markdown) Remove(ctx context.Context, r outlet.Ref) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	path, _, err := m.parse(r)
+	if err != nil {
+		return err
+	}
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("deleting %s: %w", path, err)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("deleting %s: it isn't a plain file, so it's left alone", path)
+	}
+	root, err := filepath.EvalSymlinks(m.root)
+	if err != nil {
+		return fmt.Errorf("deleting %s: resolving %s: %w", path, m.root, err)
+	}
+	dir, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return fmt.Errorf("deleting %s: %w", path, err)
+	}
+	if !inside(root, filepath.Join(dir, filepath.Base(path))) {
+		return fmt.Errorf("deleting %s: it resolves to somewhere outside %s, so it's left alone", path, m.root)
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("deleting %s: %w", path, err)
+	}
+	return nil
+}
+
+// inside reports whether path is strictly under root. Both must be clean.
+func inside(root, path string) bool {
+	rel, err := filepath.Rel(root, path)
+	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
 
 // heading is a new thread file: the brief with its date, then where and when.

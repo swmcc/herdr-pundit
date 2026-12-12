@@ -173,3 +173,17 @@ type Prompt struct {
 	// JSON asks the backend for a JSON object, where it supports that.
 	JSON bool
 }
+
+// RawCall is one call as the model returned it, before validation. Commit is
+// whatever hash the model echoed back, which may be longer or shorter than ours.
+type RawCall struct {
+	Commit string `json:"commit"`
+	Call   string `json:"call"`
+}
+
+// Judgement is the judge step's reply, parsed but not yet validated. An empty
+// Reply means the pundit has nothing worth saying, and there's no draft.
+type Judgement struct {
+	Calls []RawCall `json:"calls"`
+	Reply string    `json:"reply"`
+}

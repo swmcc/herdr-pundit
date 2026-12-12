@@ -632,7 +632,7 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] Popups: start, have your say, checkpoint, change the brief and drafts
 - [x] Start on a Space with a live thread shows what's recorded, and ends or discards it ([#51](https://github.com/swmcc/herdr-pundit/issues/51))
 - [ ] CONTRIBUTING.md, with a worked example of adding an outlet
-- [ ] Release binaries and checksums
+- [x] Release binaries and checksums ([#20](https://github.com/swmcc/herdr-pundit/issues/20))
 - [ ] Release v0.1
 
 ### v0.1.x · Calibrate

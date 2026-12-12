@@ -9,7 +9,12 @@
    `herdr-plugin.toml` or the release workflow stops. It runs the tests, then
    GoReleaser builds macOS and Linux binaries for amd64 and arm64 and publishes them
    with `checksums.txt`. To try the build locally first, run
-   `goreleaser release --snapshot --clean` and look in `dist/`.
+   `goreleaser release --snapshot --clean` and look in `dist/`. Snapshot archives
+   are named `pundit_0.0.0-SNAPSHOT-<sha>_...`, which the install script won't take.
+   To try the install too, add `snapshot: {version_template: "X.Y.Z"}` to a copy of
+   the config and pass it with `--config`, copy the archives and `checksums.txt` into
+   `<dir>/vX.Y.Z/`, then run `scripts/install.sh` from a copy of the checkout with
+   that version in `herdr-plugin.toml` and `PUNDIT_RELEASE_URL=file://<dir>`.
 6. **Write the release notes** in plain English. What's new, what's fixed and anything
    people need to do.
 7. **Test the install** with `herdr plugin install swmcc/herdr-pundit` on a clean

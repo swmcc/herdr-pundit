@@ -113,6 +113,8 @@ func JudgePrompt(in JudgeInput) Prompt {
 	s.WriteString("- No quotation marks around the reply, no hashtags and no @mentions.\n")
 	s.WriteString("- Plain text on one line. No Markdown and no lists.\n")
 	s.WriteString("- Talk about the work. You can mention the score, but don't just repeat it.\n")
+	s.WriteString("- Only mention what's in the brief, the commits and the files changed. Never invent a change.\n")
+	s.WriteString("- YOUR VOICE is about style. Never reuse its wording or its examples: say it fresh about these commits.\n")
 	s.WriteString("- Talk to the developer as you, or about them as they. Never guess anyone's gender.\n")
 	s.WriteString("- If nothing is worth saying, make the reply an empty string.\n")
 

@@ -1,0 +1,81 @@
+# A feature split into many small layer by layer commits.
+brief = "track how focused I was on each check-in"
+source = "real:whatisonthe.tv #8"
+checked = false
+
+[[commits]]
+hash = "35f54a3"
+subject = "🗄️ Add database migration for focus column on checkins"
+call = "for"
+reason = "the migration the focus level is built on, part of the brief's work"
+kind = "plain"
+
+[[commits]]
+hash = "a8247e7"
+subject = "🏗️ Add FocusLevel enum and focus field to Checkin model"
+call = "for"
+reason = "the focus field on the model"
+kind = "plain"
+
+[[commits]]
+hash = "79bfc9f"
+subject = "📝 Add focus field to checkin Pydantic schemas"
+call = "for"
+reason = "focus in the API schemas"
+kind = "plain"
+
+[[commits]]
+hash = "0133f37"
+subject = "🎛️ Add focus selector to CheckInModal component"
+call = "for"
+reason = "the focus selector"
+kind = "plain"
+
+[[commits]]
+hash = "541e97b"
+subject = "👁️ Add focus level display and filtering to checkins page"
+call = "for"
+reason = "showing and filtering focus"
+kind = "plain"
+
+[[commits]]
+hash = "a7a884a"
+subject = "✅ Add tests for focus level filtering"
+call = "for"
+reason = "tests for the brief's filtering code"
+kind = "tests"
+
+[[stat]]
+path = "backend/alembic/versions/b2f4a7c83d91_add_focus_column_to_checkins.py"
+added = 38
+deleted = 0
+
+[[stat]]
+path = "backend/app/models/checkin.py"
+added = 14
+deleted = 1
+
+[[stat]]
+path = "backend/app/schemas/checkin.py"
+added = 12
+deleted = 0
+
+[[stat]]
+path = "frontend/src/lib/components/CheckInModal.svelte"
+added = 34
+deleted = 2
+
+[[stat]]
+path = "frontend/src/lib/components/MultiSelectFilter.svelte"
+added = 7
+deleted = 1
+
+[[stat]]
+path = "frontend/src/routes/checkins/+page.svelte"
+added = 76
+deleted = 6
+
+[[stat]]
+path = "frontend/src/lib/utils/checkinFilters.test.ts"
+added = 140
+deleted = 1

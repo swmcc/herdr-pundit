@@ -1,0 +1,159 @@
+# A feature batch led by a flaky spec fix and a gem batch.
+brief = "add threaded replies to thoughts on the web, the API and the CLI"
+source = "real:thoughts c34ae11..8daafd5"
+checked = false
+
+[[commits]]
+hash = "c34ae11"
+subject = "🐛 Pin system spec viewport above the lg breakpoint"
+call = "support"
+reason = "pins a system spec viewport, a test fix the brief didn't ask for"
+kind = "tests"
+
+[[commits]]
+hash = "33ac263"
+subject = "⬆️ Batch-update all Dependabot gems plus vulnerable transitive deps"
+call = "support"
+reason = "dependency updates"
+kind = "deps"
+
+[[commits]]
+hash = "92281c9"
+subject = "✨ Add threaded replies to CLI and API documentation"
+call = "for"
+reason = "the CLI side of replies and its docs"
+kind = "docs"
+
+[[commits]]
+hash = "ff9028d"
+subject = "✨ Add threaded reply data model and API support"
+call = "for"
+reason = "the reply model and API"
+kind = "plain"
+
+[[commits]]
+hash = "8daafd5"
+subject = "✨ Add threaded reply UI for public timeline and admin"
+call = "for"
+reason = "the reply UI"
+kind = "plain"
+
+[[stat]]
+path = "spec/support/capybara.rb"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "Gemfile.lock"
+added = 121
+deleted = 119
+
+[[stat]]
+path = "README.md"
+added = 61
+deleted = 4
+
+[[stat]]
+path = "bin/thought"
+added = 43
+deleted = 10
+
+[[stat]]
+path = "app/controllers/api/thoughts_controller.rb"
+added = 28
+deleted = 4
+
+[[stat]]
+path = "app/models/thought.rb"
+added = 45
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 3
+deleted = 1
+
+[[stat]]
+path = "db/migrate/20260805180638_add_parent_to_thoughts.rb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "db/schema.rb"
+added = 5
+deleted = 1
+
+[[stat]]
+path = "spec/models/thought_spec.rb"
+added = 102
+deleted = 0
+
+[[stat]]
+path = "spec/requests/api/thoughts_spec.rb"
+added = 102
+deleted = 0
+
+[[stat]]
+path = "app/controllers/admin/thoughts_controller.rb"
+added = 7
+deleted = 2
+
+[[stat]]
+path = "app/controllers/thoughts_controller.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "app/views/admin/thoughts/_form.html.erb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "app/views/admin/thoughts/_parent_context.html.erb"
+added = 4
+deleted = 0
+
+[[stat]]
+path = "app/views/admin/thoughts/index.html.erb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "app/views/admin/thoughts/show.html.erb"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "app/views/shared/_thought_card.html.erb"
+added = 12
+deleted = 0
+
+[[stat]]
+path = "app/views/thoughts/_reply.html.erb"
+added = 47
+deleted = 0
+
+[[stat]]
+path = "app/views/thoughts/show.html.erb"
+added = 12
+deleted = 0
+
+[[stat]]
+path = "spec/requests/admin/thoughts_spec.rb"
+added = 22
+deleted = 0
+
+[[stat]]
+path = "spec/requests/thoughts_spec.rb"
+added = 31
+deleted = 0
+
+[[stat]]
+path = "spec/system/admin_thoughts_spec.rb"
+added = 18
+deleted = 0
+
+[[stat]]
+path = "spec/system/public_timeline_spec.rb"
+added = 47
+deleted = 0

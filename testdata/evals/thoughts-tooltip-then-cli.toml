@@ -1,0 +1,86 @@
+# A small tooltip brief followed by a new CLI.
+brief = "add a tooltip to the source icon on each thought"
+source = "real:thoughts e3b1a9b..e1c9cc4"
+checked = false
+
+[[commits]]
+hash = "e3b1a9b"
+subject = "✅ Add system tests for source icon display"
+call = "support"
+reason = "tests the source icon the tooltip sits on"
+kind = "tests"
+
+[[commits]]
+hash = "1259278"
+subject = "🐛 Fix tooltip using SVG title element for cross-browser support"
+call = "for"
+reason = "the tooltip"
+kind = "plain"
+
+[[commits]]
+hash = "62e179d"
+subject = "🐛 Fix tooltip by using HTML title attribute with pointer-events-none"
+call = "for"
+reason = "makes the tooltip work"
+kind = "plain"
+
+[[commits]]
+hash = "807a3ba"
+subject = "✨ Add CLI script for posting thoughts"
+call = "drift"
+reason = "a new CLI for posting"
+kind = "plain"
+
+[[commits]]
+hash = "bcf607d"
+subject = "📚 Add CLI documentation"
+call = "drift"
+reason = "docs for the CLI"
+kind = "docs"
+
+[[commits]]
+hash = "e1c9cc4"
+subject = "🐛 Detect thought-cli User-Agent as CLI source"
+call = "drift"
+reason = "source detection for the CLI, not the tooltip"
+kind = "plain"
+
+[[stat]]
+path = "spec/system/public_timeline_spec.rb"
+added = 77
+deleted = 24
+
+[[stat]]
+path = "app/views/shared/_source_icon.html.erb"
+added = 12
+deleted = 16
+
+[[stat]]
+path = "app/views/shared/_thought_card.html.erb"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "app/views/thoughts/show.html.erb"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "bin/thought"
+added = 264
+deleted = 0
+
+[[stat]]
+path = "doc/cli.md"
+added = 213
+deleted = 0
+
+[[stat]]
+path = "app/controllers/concerns/source_detectable.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "spec/controllers/concerns/source_detectable_spec.rb"
+added = 8
+deleted = 0

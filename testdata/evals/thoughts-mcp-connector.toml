@@ -1,0 +1,197 @@
+# A feature with CI and security housekeeping first.
+brief = "let Claude post thoughts through an OAuth protected MCP connector"
+source = "real:thoughts 490fb9e..0c5deb9"
+checked = false
+
+[[commits]]
+hash = "490fb9e"
+subject = "👷 Pin CI runners to ubuntu-24.04"
+call = "support"
+reason = "pins CI runners, housekeeping"
+kind = "build"
+
+[[commits]]
+hash = "d40526f"
+subject = "🔒 Patch gems flagged by bundler-audit"
+call = "support"
+reason = "patches flagged gems"
+kind = "deps"
+
+[[commits]]
+hash = "bc3a043"
+subject = "🤖 Add an OAuth-protected MCP connector so Claude can post thoughts (#67)"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "0c5deb9"
+subject = "🐛 Make the OAuth Allow/Deny buttons work (#68)"
+call = "for"
+reason = "fixes the OAuth consent buttons the connector needs"
+kind = "plain"
+
+[[stat]]
+path = ".github/workflows/ci.yml"
+added = 3
+deleted = 3
+
+[[stat]]
+path = "Gemfile.lock"
+added = 81
+deleted = 70
+
+[[stat]]
+path = "Gemfile"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "app/controllers/admin/sessions_controller.rb"
+added = 8
+deleted = 1
+
+[[stat]]
+path = "app/controllers/concerns/oauth_urls.rb"
+added = 19
+deleted = 0
+
+[[stat]]
+path = "app/controllers/mcp_controller.rb"
+added = 37
+deleted = 0
+
+[[stat]]
+path = "app/controllers/oauth/authorizations_controller.rb"
+added = 64
+deleted = 0
+
+[[stat]]
+path = "app/controllers/oauth/metadata_controller.rb"
+added = 29
+deleted = 0
+
+[[stat]]
+path = "app/controllers/oauth/registrations_controller.rb"
+added = 37
+deleted = 0
+
+[[stat]]
+path = "app/controllers/oauth/tokens_controller.rb"
+added = 48
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/server.rb"
+added = 30
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/tools/base.rb"
+added = 48
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/tools/create_thought.rb"
+added = 20
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/tools/get_thread.rb"
+added = 17
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/tools/list_tags.rb"
+added = 13
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/tools/list_thoughts.rb"
+added = 21
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/tools/reply_to_thought.rb"
+added = 24
+deleted = 0
+
+[[stat]]
+path = "app/mcp/thoughts_mcp/tools/search_thoughts.rb"
+added = 21
+deleted = 0
+
+[[stat]]
+path = "app/models/oauth.rb"
+added = 16
+deleted = 0
+
+[[stat]]
+path = "app/models/oauth/access_token.rb"
+added = 39
+deleted = 0
+
+[[stat]]
+path = "app/models/oauth/authorization_code.rb"
+added = 37
+deleted = 0
+
+[[stat]]
+path = "app/models/oauth/client.rb"
+added = 64
+deleted = 0
+
+[[stat]]
+path = "app/models/thought.rb"
+added = 2
+deleted = 1
+
+[[stat]]
+path = "app/views/oauth/authorizations/new.html.erb"
+added = 28
+deleted = 1
+
+[[stat]]
+path = "app/views/shared/_source_icon.html.erb"
+added = 4
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 13
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20261127120000_create_oauth_tables.rb"
+added = 37
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20261127120100_add_agent_client_to_thoughts.rb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "db/schema.rb"
+added = 47
+deleted = 1
+
+[[stat]]
+path = "spec/requests/mcp_spec.rb"
+added = 119
+deleted = 0
+
+[[stat]]
+path = "spec/requests/oauth/flow_spec.rb"
+added = 191
+deleted = 0
+
+[[stat]]
+path = "spec/support/oauth_helpers.rb"
+added = 29
+deleted = 0
+
+[[stat]]
+path = "spec/system/oauth_consent_spec.rb"
+added = 45
+deleted = 0

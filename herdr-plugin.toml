@@ -1,6 +1,6 @@
 id = "swmcc.pundit"
 name = "Pundit"
-version = "0.0.0"
+version = "0.1.0"
 min_herdr_version = "0.9.1"
 description = "A commentator for your coding sessions. You set the brief, the pundit has opinions"
 platforms = ["macos", "linux"]

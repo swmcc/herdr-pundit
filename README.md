@@ -13,12 +13,14 @@ score and drafts a reply in character. You approve it, edit it or bin it. Approv
 to a Markdown file, to [Thoughts](https://github.com/swmcc/thoughts) or anywhere else someone
 has written an outlet for.
 
-> **Status: building v0.1.** This README was written before the code and is still
-> the spec. The engine, the backends, the Markdown and Thoughts outlets, the store,
-> the built-in pundits and the popups are built and tested, but the popups haven't
-> been tried by hand in herdr yet. There's no release yet. Nothing has been measured
-> against real judgements yet either: that's the next milestone,
-> [v0.1.x](#v01x--calibrate). Opinions on the design are very welcome.
+> **Status: v0.1, experimental.** The whole loop works: brief, calls, score, draft,
+> approve and post, to Markdown or Thoughts, from popups in herdr. What hasn't been
+> measured yet is whether the calls are right. Until the eval set exists, treat a
+> drift call as an opinion, not a verdict. That's the next milestone,
+> [v0.1.x](#v01x--calibrate). Claude is the default model. Small local models work
+> but are rough: sometimes they give no draft at all
+> ([#61](https://github.com/swmcc/herdr-pundit/issues/61)). Opinions on the design
+> are very welcome.
 
 ```
 🌙 Adding dark mode to swm.cc tonight. Should take an hour.
@@ -635,9 +637,9 @@ The smallest pundit worth using: one Space, one thread, manual, drafts.
 - [x] Thread state and drafts on disk, keyed by the Space's directory
 - [x] Popups: start, have your say, checkpoint, change the brief and drafts
 - [x] Start on a Space with a live thread shows what's recorded, and ends or discards it ([#51](https://github.com/swmcc/herdr-pundit/issues/51))
-- [ ] CONTRIBUTING.md, with a worked example of adding an outlet
+- [x] CONTRIBUTING.md, with a worked example of adding an outlet ([#19](https://github.com/swmcc/herdr-pundit/issues/19))
 - [x] Release binaries and checksums ([#20](https://github.com/swmcc/herdr-pundit/issues/20))
-- [ ] Release v0.1
+- [x] Release v0.1 ([#21](https://github.com/swmcc/herdr-pundit/issues/21))
 
 ### v0.1.x · Calibrate
 
@@ -652,6 +654,7 @@ in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
 - [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))
 - [ ] ADR: let the pundit read commit bodies, measured with the evals first ([#39](https://github.com/swmcc/herdr-pundit/issues/39))
 - [ ] Say plainly that the score depends on how agents commit ([#40](https://github.com/swmcc/herdr-pundit/issues/40))
+- [ ] Small local models drop the commit hash from their calls ([#61](https://github.com/swmcc/herdr-pundit/issues/61))
 - [ ] Thoughts: one OAuth client per machine, and a way to revoke it ([#32](https://github.com/swmcc/herdr-pundit/issues/32))
 
 No new outlets until the eval set exists.

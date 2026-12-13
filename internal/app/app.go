@@ -119,6 +119,10 @@ func (e *RuleError) Error() string {
 type NoDraftError struct {
 	// Problem is what was wrong with the last answer.
 	Problem string
+	// Calls are the last answer's calls when they were fine and only the reply
+	// was wrong. Nothing saves them. They're there so the evals can score the
+	// judgement apart from the writing.
+	Calls []engine.CommitCall
 }
 
 func (e *NoDraftError) Error() string {

@@ -22,6 +22,8 @@ RULES FOR THE REPLY:
 - No quotation marks around the reply, no hashtags and no @mentions.
 - Plain text on one line. No Markdown and no lists.
 - Talk about the work. You can mention the score, but don't just repeat it.
+- Only mention what's in the brief, the commits and the files changed. Never invent a change.
+- YOUR VOICE is about style. Never reuse its wording or its examples: say it fresh about these commits.
 - Talk to the developer as you, or about them as they. Never guess anyone's gender.
 - If nothing is worth saying, make the reply an empty string.
 

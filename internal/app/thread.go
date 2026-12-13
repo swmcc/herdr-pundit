@@ -55,8 +55,14 @@ func DescribeModel(m config.Model) string {
 	if name == "" {
 		name = m.Name
 	}
-	if m.Backend == config.BackendClaudeCLI {
+	switch m.Backend {
+	case config.BackendClaudeCLI:
 		return name + " (claude)"
+	case config.BackendCodexCLI:
+		if m.Model == "" {
+			return "codex's default (codex)"
+		}
+		return name + " (codex)"
 	}
 	if u, err := url.Parse(m.BaseURL); err == nil {
 		host := u.Hostname()

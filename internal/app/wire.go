@@ -8,6 +8,7 @@ import (
 
 	"github.com/swmcc/herdr-pundit/internal/backend"
 	"github.com/swmcc/herdr-pundit/internal/backend/claudecli"
+	"github.com/swmcc/herdr-pundit/internal/backend/codexcli"
 	"github.com/swmcc/herdr-pundit/internal/backend/openai"
 	"github.com/swmcc/herdr-pundit/internal/config"
 	"github.com/swmcc/herdr-pundit/internal/outlet"
@@ -79,6 +80,8 @@ func NewBackend(m config.Model) (backend.Backend, error) {
 		return openai.New(openai.Config{BaseURL: m.BaseURL, Model: m.Model, APIKey: m.APIKey.Reveal()})
 	case config.BackendClaudeCLI:
 		return claudecli.New(claudecli.Config{Model: m.Model}), nil
+	case config.BackendCodexCLI:
+		return codexcli.New(codexcli.Config{Model: m.Model}), nil
 	}
 	return nil, fmt.Errorf("model %q has an unknown backend %q", m.Name, m.Backend)
 }

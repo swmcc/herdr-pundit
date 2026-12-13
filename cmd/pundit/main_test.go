@@ -283,3 +283,152 @@ func TestManifestMatchesTheBinary(t *testing.T) {
 		})
 	}
 }
+
+func TestDevEval(t *testing.T) {
+	cases := t.TempDir()
+	c := `brief = "add dark mode"
+source = "made up"
+checked = false
+
+[[steps]]
+kind = "checkpoint"
+text = "the toggle next"
+
+[[commits]]
+hash = "a1b2c3d"
+subject = "add theme toggle"
+call = "for"
+reason = "it's the brief"
+kind = "plain"
+
+[[commits]]
+hash = "b2c3d4e"
+subject = "add vite build pipeline"
+call = "drift"
+reason = "nobody asked for a build tool"
+kind = "build"
+`
+	if err := os.WriteFile(filepath.Join(cases, "dark.toml"), []byte(c), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	judge := `{"calls":[{"commit":"a1b2c3d","call":"for"},{"commit":"b2c3d4e","call":"support"}],"reply":"The toggle's in, the build tool's a stretch."}`
+	srv, prompts := fakeOpenAI(t, "Added a toggle and a Vite build.", judge)
+	config := t.TempDir()
+	if err := os.WriteFile(filepath.Join(config, "pundit.toml"), []byte("[models.local]\nbackend = \"openai\"\nbase_url = \""+srv.URL+"/v1\"\nmodel = \"fake\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var out, errOut bytes.Buffer
+	code := run([]string{"dev", "eval", "--cases", cases, "--config", config, "--model", "local", "--jobs", "1", "--title", "fake"},
+		env(map[string]string{"HOME": t.TempDir()}), &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code %d\nstdout:\n%s\nstderr:\n%s", code, out.String(), errOut.String())
+	}
+	for _, want := range []string{
+		"### fake",
+		"Not for publishing",
+		"| Agreement | 50% (1 of 2) | 50% (1 of 2) |",
+		"| drift | 0 | 1 | 0 | 0 |",
+		"| dark | add vite build pipeline | drift | support |",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("stdout doesn't contain %q:\n%s", want, out.String())
+		}
+	}
+	if !strings.Contains(errOut.String(), "dark 1 of 2 agree") {
+		t.Errorf("no progress line:\n%s", errOut.String())
+	}
+	if ps := prompts(); len(ps) != 2 || !strings.Contains(ps[1], "the toggle next") {
+		t.Errorf("the judge didn't see the checkpoint: %q", ps)
+	}
+}
+
+// fakeJudge answers describe and judge prompts by what they ask, not by order, so
+// cases can run at once.
+func fakeJudge(t *testing.T, judge string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []struct{ Content string } `json:"messages"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		answer := "Added a toggle and a Vite build."
+		if strings.Contains(req.Messages[len(req.Messages)-1].Content, `"calls"`) {
+			answer = judge
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": answer}}},
+		})
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestDevEvalRuns(t *testing.T) {
+	cases := t.TempDir()
+	for _, name := range []string{"one", "two", "three"} {
+		c := "brief = \"add dark mode\"\nsource = \"made up\"\nchecked = true\n\n[[commits]]\nhash = \"a1b2c3d\"\nsubject = \"add theme toggle\"\ncall = \"for\"\nreason = \"it's the brief\"\nkind = \"plain\"\n\n[[commits]]\nhash = \"b2c3d4e\"\nsubject = \"add vite build pipeline\"\ncall = \"drift\"\nreason = \"nobody asked\"\nkind = \"build\"\n"
+		if err := os.WriteFile(filepath.Join(cases, name+".toml"), []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bar := "kappa = 0.6\ndrift_recall = 0.8\ndrift_precision = 0.7\nno_calls = 0.05\n"
+	if err := os.WriteFile(filepath.Join(cases, "bar.toml"), []byte(bar), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	modelAt := func(url string) string {
+		config := t.TempDir()
+		if err := os.WriteFile(filepath.Join(config, "pundit.toml"), []byte("[models.local]\nbackend = \"openai\"\nbase_url = \""+url+"/v1\"\nmodel = \"fake\"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return config
+	}
+	right := `{"calls":[{"commit":"a1b2c3d","call":"for"},{"commit":"b2c3d4e","call":"drift"}],"reply":"Toggle in, build tool out of nowhere."}`
+	gone := httptest.NewServer(http.NotFoundHandler())
+	gone.Close()
+
+	tests := []struct {
+		name string
+		url  string
+		code int
+		out  []string
+		err  []string
+	}{
+		{
+			name: "every case at once, three times, clears the bar",
+			url:  fakeJudge(t, right).URL,
+			out:  []string{"3 cases, 9 runs.", "| Cohen's kappa | at least 0.60 | 1.00 | ✅ |", "| Runs with no calls | at most 5% | 0% | ✅ |", "First try: 9."},
+			err:  []string{"9/9 "},
+		},
+		{
+			name: "a model that isn't there says why and fails",
+			url:  gone.URL,
+			code: 1,
+			out:  []string{"| Runs with no calls | at most 5% | 100% | ❌ |"},
+			err:  []string{"model error: asking the model to describe", "no run came back with any calls"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var out, errOut bytes.Buffer
+			code := run([]string{"dev", "eval", "--cases", cases, "--config", modelAt(tt.url), "--model", "local", "--jobs", "4", "--runs", "3", "--title", "fake"},
+				env(map[string]string{"HOME": t.TempDir()}), &out, &errOut)
+			if code != tt.code {
+				t.Fatalf("code %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.code, out.String(), errOut.String())
+			}
+			for _, want := range tt.out {
+				if !strings.Contains(out.String(), want) {
+					t.Errorf("stdout doesn't contain %q:\n%s", want, out.String())
+				}
+			}
+			for _, want := range tt.err {
+				if !strings.Contains(errOut.String(), want) {
+					t.Errorf("stderr doesn't contain %q:\n%s", want, errOut.String())
+				}
+			}
+		})
+	}
+}

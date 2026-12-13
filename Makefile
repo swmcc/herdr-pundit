@@ -3,7 +3,7 @@ LDFLAGS := -X main.version=$(VERSION)
 
 .DEFAULT_GOAL := build
 
-.PHONY: setup tools build test fuzz golden check link unlink hooks clean
+.PHONY: setup tools build test fuzz golden eval check link unlink hooks clean
 
 # Pinned so `make check` and CI run the same versions. CI installs them with `make tools`.
 STATICCHECK_VERSION := v0.8.2
@@ -32,6 +32,14 @@ fuzz:
 # Regenerate the prompt golden files. Read the diff before committing it.
 golden:
 	go test ./internal/engine -update
+
+# Run the labelled cases in testdata/evals against a real model and print the
+# report. MODEL is a [models] name. Models don't answer the same way twice, so use
+# RUNS=3 or more for numbers worth quoting. See docs/evals.md.
+MODEL ?= claude
+RUNS ?= 1
+eval: build
+	./bin/pundit dev eval --model $(MODEL) --runs $(RUNS)
 
 # Everything that must pass before a push.
 check:

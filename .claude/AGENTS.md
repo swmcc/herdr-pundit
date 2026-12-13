@@ -29,6 +29,7 @@ internal/gitlog/       commits and diff stats since a ref
 internal/store/        thread state and drafts on disk
 internal/herdr/        what herdr passes us: the Space and the directories
 internal/app/          the glue: draft, approve, post. Calls everything else
+internal/eval/         labelled cases, kappa and the bar. See docs/evals.md
 internal/ui/           the popups, thin over internal/app
 ```
 
@@ -54,6 +55,7 @@ work and saves its own state. See [docs/herdr.md](../docs/herdr.md).
 | `make test` | Run the tests with `-race` |
 | `make fuzz` | Fuzz the reply rules for a minute |
 | `make golden` | Regenerate prompt golden files. Read the diff |
+| `make eval` | Run the labelled cases against a real model. See [docs/evals.md](../docs/evals.md) |
 | `make check` | Everything that must pass before a push |
 | `make link` | Build and link the plugin into your local herdr |
 | `make hooks` | Install the git hooks so the checks run for everyone |

@@ -1,0 +1,176 @@
+# A guard against copied lines, with a one-off fix before and a release after.
+brief = "stop pundits copying their own example lines"
+source = "real:herdr-pundit #60 plus 649d6df and cbf20d6"
+checked = false
+
+[[commits]]
+hash = "649d6df"
+subject = "🐛 Keep a one-off instruction with its draft so trying again asks for it too"
+call = "drift"
+reason = "one-off instructions and drafts"
+kind = "plain"
+
+[[commits]]
+hash = "41d4fed"
+subject = "🛡️ Refuse a reply that lifts a line from the pundit's voice notes"
+call = "for"
+reason = "refuses a copied line"
+kind = "plain"
+
+[[commits]]
+hash = "abed6b7"
+subject = "🧭 Tell the judge to mention only what's in the brief, commits and files"
+call = "for"
+reason = "keeps the judge to what it was given, close kin to copying lines, though it is a wider grounding fix"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "7e9a016"
+subject = "🎭 Persona examples are patterns now, not lines to copy"
+call = "for"
+reason = "rewrites the examples so there is nothing to copy"
+kind = "plain"
+
+[[commits]]
+hash = "cbf20d6"
+subject = "🚀 Version 0.1.0, experimental until the evals say otherwise"
+call = "drift"
+reason = "a version bump and release note, though a release could be called housekeeping"
+kind = "plain"
+disputed = true
+
+[[stat]]
+path = "README.md"
+added = 17
+deleted = 9
+
+[[stat]]
+path = "internal/app/draft.go"
+added = 8
+deleted = 5
+
+[[stat]]
+path = "internal/app/draft_test.go"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "internal/app/fakes_test.go"
+added = 5
+deleted = 1
+
+[[stat]]
+path = "internal/app/oneoff_test.go"
+added = 156
+deleted = 0
+
+[[stat]]
+path = "internal/store/format.go"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "internal/store/store.go"
+added = 3
+deleted = 0
+
+[[stat]]
+path = "internal/store/store_test.go"
+added = 16
+deleted = 0
+
+[[stat]]
+path = "internal/store/testdata/draft_v1.json"
+added = 2
+deleted = 1
+
+[[stat]]
+path = "internal/store/testdata/draft_v1_no_one_off.json"
+added = 48
+deleted = 0
+
+[[stat]]
+path = "internal/ui/ui.go"
+added = 9
+deleted = 8
+
+[[stat]]
+path = "internal/ui/ui_test.go"
+added = 30
+deleted = 0
+
+[[stat]]
+path = "internal/engine/rules.go"
+added = 56
+deleted = 0
+
+[[stat]]
+path = "internal/engine/rules_test.go"
+added = 49
+deleted = 1
+
+[[stat]]
+path = "internal/engine/prompt.go"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/judge-checkpoints-wander-to-auth.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/judge-dark-mode-kick-off.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/judge-dark-mode-toggle.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/judge-rebrief-to-auth.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/retry-checkpoints-wander-to-auth.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/retry-dark-mode-kick-off.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/retry-dark-mode-toggle.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/engine/testdata/golden/retry-rebrief-to-auth.golden"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "internal/config/pundits/sarcastic.toml"
+added = 4
+deleted = 4
+
+[[stat]]
+path = "internal/config/pundits/serious.toml"
+added = 2
+deleted = 1
+
+[[stat]]
+path = "internal/config/pundits/sport.toml"
+added = 5
+deleted = 5
+
+[[stat]]
+path = "herdr-plugin.toml"
+added = 1
+deleted = 1

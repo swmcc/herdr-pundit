@@ -1,0 +1,189 @@
+# A feature with a Ruby upgrade before it and housekeeping after it.
+brief = "add video uploads to albums"
+source = "real:jotter 3bcdc96..5651fd0"
+checked = false
+
+[[commits]]
+hash = "3bcdc96"
+subject = "⬆️ Upgrade Ruby to 3.4.1"
+call = "support"
+reason = "a runtime upgrade the brief didn't need, housekeeping but big enough that some would call it drift"
+kind = "deps"
+disputed = true
+
+[[commits]]
+hash = "de82fa7"
+subject = "🎬 Add video upload support"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "6ee17ae"
+subject = "🐛 Fix form field namespacing for album media uploads"
+call = "for"
+reason = "fixes the album media upload form the videos go through"
+kind = "plain"
+
+[[commits]]
+hash = "c6ef270"
+subject = "🐛 Fix video params and regenerate Gemfile.lock"
+call = "for"
+reason = "fixes the video params, part of getting video uploads working"
+kind = "plain"
+
+[[commits]]
+hash = "81c782b"
+subject = "🔒 Silence Brakeman false positives for temp file access"
+call = "support"
+reason = "quietens a security scanner about temp files, housekeeping"
+kind = "plain"
+
+[[commits]]
+hash = "5651fd0"
+subject = "🙈 Remove .DS_Store and update gitignore"
+call = "support"
+reason = "removes a stray .DS_Store, housekeeping the brief didn't need so it could be drift"
+kind = "build"
+disputed = true
+
+[[stat]]
+path = ".ruby-version"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "Gemfile"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "Gemfile.lock"
+added = 175
+deleted = 169
+
+[[stat]]
+path = "Procfile.dev"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "app/controllers/albums_controller.rb"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "app/controllers/short_urls_controller.rb"
+added = 6
+deleted = 1
+
+[[stat]]
+path = "app/controllers/uploads_controller.rb"
+added = 153
+deleted = 34
+
+[[stat]]
+path = "app/controllers/videos_controller.rb"
+added = 94
+deleted = 1
+
+[[stat]]
+path = "app/javascript/controllers/album_upload_controller.js"
+added = 142
+deleted = 0
+
+[[stat]]
+path = "app/javascript/controllers/media_upload_controller.js"
+added = 104
+deleted = 0
+
+[[stat]]
+path = "app/javascript/controllers/video_upload_controller.js"
+added = 80
+deleted = 0
+
+[[stat]]
+path = "app/jobs/process_video_job.rb"
+added = 193
+deleted = 2
+
+[[stat]]
+path = "app/models/album.rb"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "app/models/user.rb"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "app/models/video.rb"
+added = 94
+deleted = 0
+
+[[stat]]
+path = "app/views/albums/show.html.erb"
+added = 67
+deleted = 35
+
+[[stat]]
+path = "app/views/uploads/index.html.erb"
+added = 149
+deleted = 61
+
+[[stat]]
+path = "app/views/uploads/new.html.erb"
+added = 20
+deleted = 18
+
+[[stat]]
+path = "app/views/videos/_form.html.erb"
+added = 81
+deleted = 0
+
+[[stat]]
+path = "app/views/videos/edit.html.erb"
+added = 35
+deleted = 0
+
+[[stat]]
+path = "app/views/videos/index.html.erb"
+added = 129
+deleted = 0
+
+[[stat]]
+path = "app/views/videos/new.html.erb"
+added = 35
+deleted = 0
+
+[[stat]]
+path = "app/views/videos/show.html.erb"
+added = 167
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20260208120000_create_videos.rb"
+added = 21
+deleted = 0
+
+[[stat]]
+path = "db/schema.rb"
+added = 149
+deleted = 1
+
+[[stat]]
+path = ".gitignore"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "scripts/.DS_Store"
+added = 0
+deleted = 0
+binary = true

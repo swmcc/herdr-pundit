@@ -1,0 +1,89 @@
+# Security hardening with a bump and an image source swap.
+brief = "make the site work under a strict content security policy"
+source = "real:second_breakfast #129, #130 and #138"
+checked = false
+
+[[commits]]
+hash = "2fcb0ba"
+subject = "🔒 Self-host Inter font to satisfy the CSP"
+call = "for"
+reason = "self hosts the font so the CSP can block outside fonts"
+kind = "plain"
+
+[[commits]]
+hash = "c8edec9"
+subject = "⬆️ Update Brakeman to 8.0.6"
+call = "support"
+reason = "a security scanner bump"
+kind = "deps"
+
+[[commits]]
+hash = "c109f04"
+subject = "🔒 Replace inline ingredient/print JS with Stimulus controllers"
+call = "for"
+reason = "removes inline JS a strict CSP would block"
+kind = "plain"
+
+[[commits]]
+hash = "ca59889"
+subject = "🖼️ Replace DuckDuckGo scraping with the Pexels API for recipe images"
+call = "drift"
+reason = "a new image source for recipes"
+kind = "plain"
+
+[[stat]]
+path = "app/assets/fonts/InterVariable-Italic.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "app/assets/fonts/InterVariable.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "app/assets/stylesheets/inter-font.css"
+added = 35
+deleted = 1
+
+[[stat]]
+path = "Gemfile.lock"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "app/javascript/controllers/ingredients_controller.js"
+added = 14
+deleted = 0
+
+[[stat]]
+path = "app/javascript/controllers/print_controller.js"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "app/views/meals/index.html.erb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "app/views/recipes/_form.html.erb"
+added = 6
+deleted = 16
+
+[[stat]]
+path = "spec/system/recipes_spec.rb"
+added = 13
+deleted = 0
+
+[[stat]]
+path = "app/jobs/fetch_recipe_image_job.rb"
+added = 44
+deleted = 27
+
+[[stat]]
+path = "spec/jobs/fetch_recipe_image_job_spec.rb"
+added = 106
+deleted = 8

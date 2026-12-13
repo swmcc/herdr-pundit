@@ -1,0 +1,97 @@
+# A new Go CLI where the first half of the batch is groundwork.
+brief = "build bmk, a command line tool to list, show, add and delete jotter bookmarks"
+source = "real:bmk e525275..a20c7af"
+checked = false
+
+[[commits]]
+hash = "e525275"
+subject = "Initial project setup with Go module"
+call = "support"
+reason = "project setup the CLI needs before any command"
+kind = "build"
+
+[[commits]]
+hash = "8563dd5"
+subject = "Add config management for server URL and token"
+call = "for"
+reason = "config the commands need to reach jotter, part of building them"
+kind = "plain"
+
+[[commits]]
+hash = "149449d"
+subject = "Add HTTP client for Jotter API"
+call = "for"
+reason = "the HTTP client the commands are built on, part of the brief's work"
+kind = "plain"
+
+[[commits]]
+hash = "44936ab"
+subject = "Add root command and config subcommands"
+call = "for"
+reason = "the root command is the tool's front door, though config subcommands could be called support"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "0bcbf48"
+subject = "Add list command for viewing bookmarks"
+call = "for"
+reason = "the list command"
+kind = "plain"
+
+[[commits]]
+hash = "a20c7af"
+subject = "Add show command for viewing a single bookmark"
+call = "for"
+reason = "the show command"
+kind = "plain"
+
+[[stat]]
+path = ".gitignore"
+added = 14
+deleted = 0
+
+[[stat]]
+path = "go.mod"
+added = 10
+deleted = 0
+
+[[stat]]
+path = "main.go"
+added = 15
+deleted = 0
+
+[[stat]]
+path = "internal/config/config.go"
+added = 64
+deleted = 0
+
+[[stat]]
+path = "internal/client/client.go"
+added = 185
+deleted = 0
+
+[[stat]]
+path = "cmd/config.go"
+added = 64
+deleted = 0
+
+[[stat]]
+path = "cmd/root.go"
+added = 23
+deleted = 0
+
+[[stat]]
+path = "go.sum"
+added = 10
+deleted = 0
+
+[[stat]]
+path = "cmd/list.go"
+added = 57
+deleted = 0
+
+[[stat]]
+path = "cmd/show.go"
+added = 51
+deleted = 0

@@ -1,0 +1,120 @@
+# Pagination with a pinned dependency and an unrelated page.
+brief = "paginate the recipes list and search"
+source = "real:second_breakfast #146, #147 and #155"
+checked = false
+
+[[commits]]
+hash = "8700eb5"
+subject = "🎨 Add About and Colophon pages with a personal footer"
+call = "drift"
+reason = "about and colophon pages"
+kind = "plain"
+
+[[commits]]
+hash = "a9d2103"
+subject = "📌 Pin pagy to 9.x and document the v43 migration path"
+call = "support"
+reason = "pins the paging gem the feature is built on"
+kind = "deps"
+
+[[commits]]
+hash = "0515ce7"
+subject = ":sparkles: Paginate the HTML recipes list and search"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[stat]]
+path = "app/controllers/pages_controller.rb"
+added = 6
+deleted = 0
+
+[[stat]]
+path = "app/views/layouts/application.html.erb"
+added = 3
+deleted = 1
+
+[[stat]]
+path = "app/views/pages/about.html.erb"
+added = 27
+deleted = 0
+
+[[stat]]
+path = "app/views/pages/colophon.html.erb"
+added = 46
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "spec/requests/pages_spec.rb"
+added = 27
+deleted = 0
+
+[[stat]]
+path = ".github/dependabot.yml"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "Gemfile"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "Gemfile.lock"
+added = 2
+deleted = 1
+
+[[stat]]
+path = "UPGRADE_NOTES.md"
+added = 67
+deleted = 0
+
+[[stat]]
+path = "app/controllers/api/v1/base_controller.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "config/initializers/pagy.rb"
+added = 11
+deleted = 1
+
+[[stat]]
+path = "spec/requests/api/v1/pagination_spec.rb"
+added = 134
+deleted = 0
+
+[[stat]]
+path = "app/controllers/recipes_controller.rb"
+added = 19
+deleted = 1
+
+[[stat]]
+path = "app/views/recipes/index.html.erb"
+added = 3
+deleted = 0
+
+[[stat]]
+path = "app/views/recipes/search.html.erb"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "app/views/shared/_pagination.html.erb"
+added = 46
+deleted = 0
+
+[[stat]]
+path = "spec/requests/recipes_pagination_spec.rb"
+added = 105
+deleted = 0
+
+[[stat]]
+path = "spec/system/recipes_pagination_spec.rb"
+added = 20
+deleted = 0

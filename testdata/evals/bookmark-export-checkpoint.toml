@@ -1,0 +1,45 @@
+# A checkpoint that stays on brief, with a streaming refactor and a spec.
+brief = "export my bookmarks as a CSV file"
+source = "made up"
+checked = false
+
+[[steps]]
+kind = "checkpoint"
+text = "export endpoint works, next a download button on the bookmarks page"
+
+[[commits]]
+hash = "5c0e2f1"
+subject = "add export button to bookmarks page"
+call = "for"
+reason = "the button the checkpoint promised"
+kind = "plain"
+
+[[commits]]
+hash = "9a4d7b3"
+subject = "stream csv rows instead of building the file in memory"
+call = "support"
+reason = "reworks the export so big lists don't blow up, needed but not new behaviour, though it could be for"
+kind = "refactor"
+disputed = true
+
+[[commits]]
+hash = "e18c6a0"
+subject = "add request spec for csv export"
+call = "for"
+reason = "a test for the export the brief asked for"
+kind = "tests"
+
+[[stat]]
+path = "app/views/bookmarks/index.html.erb"
+added = 6
+deleted = 0
+
+[[stat]]
+path = "app/controllers/exports_controller.rb"
+added = 18
+deleted = 12
+
+[[stat]]
+path = "spec/requests/exports_spec.rb"
+added = 41
+deleted = 0

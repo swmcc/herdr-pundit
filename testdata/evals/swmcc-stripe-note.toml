@@ -1,0 +1,58 @@
+# A writing brief where the other commits are other writing.
+brief = "write a note on getting Stripe's MCP server working"
+source = "real:swm.cc #119 to #122"
+checked = false
+
+[[commits]]
+hash = "cbacb85"
+subject = "📝 Add note: Stripe's MCP server, from 401 to tools/call (#119)"
+call = "for"
+reason = "the note itself"
+kind = "docs"
+
+[[commits]]
+hash = "447ddd8"
+subject = "📝 Update Now page for November 2026 (#120)"
+call = "drift"
+reason = "the Now page"
+kind = "docs"
+
+[[commits]]
+hash = "59395d4"
+subject = "📝 Add note: designing tools for agents, three not three hundred (#121)"
+call = "drift"
+reason = "a different note"
+kind = "docs"
+
+[[commits]]
+hash = "3be3206"
+subject = "📝 Add note: a threat model for an agent with a Stripe key (#122)"
+call = "drift"
+reason = "a note on Stripe keys and agents, close in subject but not the note asked for"
+kind = "docs"
+disputed = true
+
+[[stat]]
+path = "src/content/notes/stripe-mcp-from-401-to-tools-call.md"
+added = 82
+deleted = 0
+
+[[stat]]
+path = "src/content/now/current.md"
+added = 10
+deleted = 8
+
+[[stat]]
+path = "src/content/now/oct-26.md"
+added = 24
+deleted = 0
+
+[[stat]]
+path = "src/content/notes/designing-tools-for-agents-three-not-three-hundred.md"
+added = 72
+deleted = 0
+
+[[stat]]
+path = "src/content/notes/threat-model-for-an-agent-with-a-stripe-key.md"
+added = 62
+deleted = 0

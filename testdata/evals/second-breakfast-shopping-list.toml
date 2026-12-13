@@ -1,0 +1,67 @@
+# A run of feature work ending in a bare WIP.
+brief = "let me pick meals for the week and get a shopping list from them"
+source = "real:second_breakfast 9740ed6..8a77f4a"
+checked = false
+
+[[commits]]
+hash = "9740ed6"
+subject = "✨ - You can now choose a meal and put it in a basket"
+call = "for"
+reason = "choosing meals"
+kind = "plain"
+
+[[commits]]
+hash = "581e8e4"
+subject = "✨  - Added a chosen meals page"
+call = "for"
+reason = "the chosen meals page"
+kind = "plain"
+
+[[commits]]
+hash = "7fcdec2"
+subject = "✨ - added shopping list based on the basket"
+call = "for"
+reason = "the shopping list"
+kind = "plain"
+
+[[commits]]
+hash = "8a77f4a"
+subject = "WIP"
+call = "for"
+reason = "reworks how the shopping list adds up ingredients, though the subject says nothing"
+kind = "vague"
+
+[[stat]]
+path = "app/models/recipe.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "app/models/user.rb"
+added = 43
+deleted = 10
+
+[[stat]]
+path = "app/views/layouts/application.html.erb"
+added = 10
+deleted = 1
+
+[[stat]]
+path = "app/views/recipes/index.html.erb"
+added = 3
+deleted = 1
+
+[[stat]]
+path = "app/views/baskets/index.html.erb"
+added = 66
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "app/models/basket.rb"
+added = 0
+deleted = 2

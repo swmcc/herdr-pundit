@@ -1,0 +1,101 @@
+# A bug fix brief with a lint sweep and an older bug fix.
+brief = "fix check-ins mixing up TVDB movies and series that share an id"
+source = "real:whatisonthe.tv #22 plus 6b2bc21 from #15"
+checked = false
+
+[[commits]]
+hash = "6b2bc21"
+subject = "🐛 Fix cast display showing character name instead of content title"
+call = "drift"
+reason = "a different bug, in cast updates"
+kind = "plain"
+
+[[commits]]
+hash = "714f5f3"
+subject = "🐛 Disambiguate TVDB movie/series namespaces on check-in (#21)"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "90fd2f6"
+subject = "🔍 Fix pre-existing ruff errors (undefined names, unused imports, bare except)"
+call = "support"
+reason = "clears old lint errors so checks pass, housekeeping, though it touches files the fix never needed"
+kind = "plain"
+disputed = true
+
+[[stat]]
+path = "backend/app/tasks/watchlist_updates.py"
+added = 29
+deleted = 6
+
+[[stat]]
+path = "backend/tests/tasks/__init__.py"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "backend/tests/tasks/test_watchlist_updates.py"
+added = 97
+deleted = 0
+
+[[stat]]
+path = "backend/alembic/versions/d1d6d54fa743_content_tvdb_id_unique_per_content_type.py"
+added = 39
+deleted = 0
+
+[[stat]]
+path = "backend/app/api/checkin.py"
+added = 40
+deleted = 19
+
+[[stat]]
+path = "backend/app/api/watchlist.py"
+added = 24
+deleted = 21
+
+[[stat]]
+path = "backend/app/models/content.py"
+added = 5
+deleted = 3
+
+[[stat]]
+path = "backend/app/schemas/checkin.py"
+added = 15
+deleted = 1
+
+[[stat]]
+path = "backend/tests/api/test_checkin_content_type.py"
+added = 237
+deleted = 0
+
+[[stat]]
+path = "frontend/src/lib/api.ts"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "frontend/src/lib/components/CheckInModal.svelte"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "backend/app/models/checkin.py"
+added = 6
+deleted = 1
+
+[[stat]]
+path = "backend/app/models/sync_log.py"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "backend/app/services/llm.py"
+added = 5
+deleted = 1
+
+[[stat]]
+path = "backend/app/tasks/content.py"
+added = 1
+deleted = 2

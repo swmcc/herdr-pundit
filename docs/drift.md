@@ -124,7 +124,24 @@ extra context. When you post a checkpoint, the pundit also says whether the
 checkpoint itself still serves the brief. A checkpoint that doesn't is flagged as
 it's posted, before any work is done on it.
 
-### 5. Changing your mind isn't drift
+### 5. Drift isn't a sin
+
+Drift is the normal state of a project, not a failure of character. PMI found
+[52% of projects](https://www.pmi.org/learning/library/scope-creep-rising-11308)
+had scope creep in 2018, up from 43% five years before. Martin Fowler argues for
+[opportunistic refactoring](https://www.martinfowler.com/bliki/OpportunisticRefactoring.html):
+tidy what you touch, when you touch it. The cost is review, because a pull request
+that mixes a feature with cleanup is harder to read. And agents drift more than
+people: one preliminary study found taking a single scope sentence out of the
+prompt took an agent's out of scope changes from
+[0% to 17%](https://arxiv.org/pdf/2605.18583).
+
+So the pundit doesn't stop drift and doesn't scold it. It makes it visible, so the
+choice is yours. Keep it, split it into its own pull request or change the brief.
+That's also why the evals hold it to [precision as well as recall](evals.md#the-bar).
+A pundit that calls every bit of good cleanup drift gets ignored.
+
+### 6. Changing your mind isn't drift
 
 Plans change for good reasons. If you decide auth really is the job now, run
 **Pundit: change the brief**. The old brief stays in the thread, the new one is

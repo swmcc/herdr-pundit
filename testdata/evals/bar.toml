@@ -1,0 +1,20 @@
+# The bar a model has to clear, on undisputed calls, before auto mode (#41) can
+# start and before it can be the default. Set on 13 December 2026, before the
+# first run, so the numbers can't be argued into shape afterwards. Changing it
+# needs a reason in the commit message. The reasoning is in docs/evals.md.
+
+# Agreement corrected for chance. 0.61 is where "substantial" starts on the
+# Landis and Koch scale, and published LLM judges land between 0.4 and 0.88. Once
+# a second person labels the cases, the real ceiling is how well two people agree.
+kappa = 0.61
+
+# Drift is normal, so the pundit's job is to make it visible. Missing one drift
+# commit in five is the most it can get away with.
+drift_recall = 0.80
+
+# Drift isn't always wrong. A judge that calls good cleanup drift is crying wolf,
+# and people stop listening. At most three drift calls in ten can be wrong.
+drift_precision = 0.70
+
+# A run with no calls at all is a gap in the record.
+no_calls = 0.05

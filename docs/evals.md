@@ -1,8 +1,8 @@
 # Evals
 
-> **Status: planned** ([#34](https://github.com/swmcc/herdr-pundit/issues/34)). No
-> numbers yet. This page says what will be measured and how, so the results can't be
-> argued into shape afterwards.
+> **Status: harness built, labels being checked** ([#34](https://github.com/swmcc/herdr-pundit/issues/34)).
+> No numbers yet. This page says what will be measured and how, so the results
+> can't be argued into shape afterwards.
 
 ## Why
 
@@ -38,15 +38,77 @@ The hard kinds matter most, because that's where drift hides:
 Two people label each case where possible. Cases they disagree on stay in, marked,
 because they show where the line genuinely is.
 
+## A case
+
+```toml
+# One line saying what this case tests.
+brief = "add a dark mode toggle to the settings page"
+# "real:<repo> <pr or range>" or "made up".
+source = "real:jotter #42"
+# Only a person sets this, after reading every label.
+checked = false
+
+# Optional, in order, before the batch: "checkpoint" or "rebrief".
+[[steps]]
+kind = "checkpoint"
+text = "toggle done, now the settings page"
+
+[[commits]]
+hash = "a1b2c3d"
+subject = "add vite build pipeline"
+call = "drift"
+reason = "a build tool change the brief never asked for"
+# plain, deps, refactor, build, tests, wander, rebrief, vague or docs
+kind = "build"
+# True when a reasonable person could call it the other way.
+disputed = false
+
+# The batch's diff stat, one entry per file.
+[[stat]]
+path = "vite.config.ts"
+added = 40
+deleted = 0
+```
+
+Unknown keys, calls and kinds are errors, so a typo can't quietly drop a label.
+
+### Checking the labels
+
+The first labels were drafted by Claude from real commits in my repos, which is
+exactly the wrong judge to trust: a Claude model would be marking Claude's own
+homework. Every case stays `checked = false` until I've read it and agreed with
+every call or changed it. The report says how many cases are checked and says
+it's not for publishing until they all are.
+
+## Running it
+
+```sh
+make eval                          # Claude, the default
+make eval MODEL=local RUNS=3       # llama3.1:8b, each case three times
+./bin/pundit dev eval --only wander --model local   # just the wandering cases
+```
+
+It runs the real describe and judge steps, the retry and the reply rules, as the
+serious pundit with Markdown's limits so reply length doesn't get in the way. The
+report is Markdown, ready to paste below.
+
 ## What gets measured
 
 `make eval MODEL=<name>` runs every case through the real describe and judge prompts
 against a configured model and reports:
 
-- agreement with the labels, overall and per call
-- a confusion matrix, especially **support where a person said drift**
+- **Cohen's kappa**: agreement corrected for chance. Raw agreement flatters a judge
+  that calls almost everything `for` when almost everything is.
+- agreement with the labels, over the commits that got a call and over all of them
+- **drift recall** (how much drift was caught) and **drift precision** (how many
+  drift calls were right)
+- a confusion matrix, especially **for or support where a person said drift**
 - agreement per kind
-- how often the output failed to parse, before and after the one retry
+- answers on the first try and after the retry, calls with no draft and runs with
+  no calls at all
+
+Calls are scored even when the reply was refused or empty, so a model that judges
+well but writes badly isn't marked down for the wrong thing.
 
 It runs against llama3.1:8b and Claude, and the results go here, dated, with the
 model and prompt version.
@@ -58,4 +120,29 @@ model and prompt version.
 - Whether commit bodies help enough to add them ([#39](https://github.com/swmcc/herdr-pundit/issues/39)).
 - Whether auto mode can start ([#41](https://github.com/swmcc/herdr-pundit/issues/41)).
 
-The bar for auto mode is set before the first run, not after.
+## The bar
+
+The bar for auto mode is set before the first run, not after. It's in
+[`testdata/evals/bar.toml`](../testdata/evals/bar.toml), committed on 13 December
+2026, and the report checks it line by line on undisputed calls:
+
+| | Needs | Why |
+| --- | --- | --- |
+| Cohen's kappa | at least 0.61 | Where "substantial" starts on the Landis and Koch scale. Published LLM judges land between 0.4 and 0.88 against people |
+| Drift caught | at least 80% | Drift is normal, so the job is making it visible |
+| Drift calls that were drift | at least 70% | Drift isn't always wrong. Crying wolf on good cleanup teaches people to ignore the pundit |
+| Runs with no calls | at most 5% | A run with no calls is a gap in the record |
+
+Why precision gets a line of its own: [drift isn't a sin](drift.md#drift-isnt-a-sin).
+A judge tuned only to catch drift would call everything drift and score perfectly
+on recall.
+
+The kappa bands are a convention, not a law. Landis and Koch gave no evidence for
+them. The better yardstick is how well two people agree on the same cases, which
+needs a second person to label them. Until then, 0.61 stands.
+
+Sources:
+[Landis and Koch's bands](https://en.wikipedia.org/wiki/Cohen%27s_kappa),
+[LLM judge agreement in healthcare](https://arxiv.org/pdf/2605.25273),
+[judging the judge against human agreement](https://arxiv.org/html/2510.09738v1),
+[agreement metrics for LLM judges](https://arxiv.org/html/2606.00093v1).

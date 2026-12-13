@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/swmcc/herdr-pundit/internal/app"
+	"github.com/swmcc/herdr-pundit/internal/backend"
+	"github.com/swmcc/herdr-pundit/internal/config"
 	"github.com/swmcc/herdr-pundit/internal/engine"
 	"github.com/swmcc/herdr-pundit/internal/gitlog"
 	"github.com/swmcc/herdr-pundit/internal/outlet/thoughts"
@@ -35,8 +37,12 @@ type devOptions struct {
 // dev runs the pipeline outside herdr, for trying prompts and models. It never
 // posts and never saves anything.
 func dev(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "eval" {
+		return devEval(args[1:], getenv, stdout, stderr)
+	}
 	if len(args) == 0 || args[0] != "draft" {
 		fmt.Fprintln(stderr, "usage: pundit dev draft --repo <dir> --brief \"...\" [flags]")
+		fmt.Fprintln(stderr, "       pundit dev eval --model <name> [flags]")
 		return 2
 	}
 	var o devOptions
@@ -73,42 +79,13 @@ func dev(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 const herdrConfigEnv = "HERDR_PLUGIN_CONFIG_DIR"
 
 func devDraft(ctx context.Context, o devOptions, getenv func(string) string, stdout, stderr io.Writer) error {
-	cfg, err := app.LoadConfig(o.config, getenv)
+	cfg, p, model, be, err := devSetup(o.config, o.pundit, o.model, o.modelName, getenv)
 	if err != nil {
 		return err
 	}
-	name := o.pundit
-	if name == "" {
-		name = cfg.Defaults.Pundit
-	}
-	p, model, err := cfg.Pundit(name)
+	outlets, limits, err := devOutlets(o.outlets)
 	if err != nil {
 		return err
-	}
-	if o.model != "" {
-		m, ok := cfg.Models[o.model]
-		if !ok {
-			return fmt.Errorf("there's no model called %q in [models]", o.model)
-		}
-		model = m
-	}
-	if o.modelName != "" {
-		model.Model = o.modelName
-	}
-	be, err := app.NewBackend(model)
-	if err != nil {
-		return err
-	}
-	var outlets []string
-	var limits []engine.Limits
-	for _, n := range strings.Split(o.outlets, ",") {
-		n = strings.TrimSpace(n)
-		l, ok := devLimits[n]
-		if !ok {
-			return fmt.Errorf("there's no outlet called %q (have markdown and thoughts)", n)
-		}
-		outlets = append(outlets, n)
-		limits = append(limits, l)
 	}
 
 	repo, err := filepath.Abs(o.repo)
@@ -171,6 +148,53 @@ func devDraft(ctx context.Context, o devOptions, getenv func(string) string, std
 	}
 	fmt.Fprintf(stdout, "Judged in %s. Nothing was posted.\n", plural(g.Attempts, "attempt", "attempts"))
 	return nil
+}
+
+// devSetup loads the config and picks the pundit and its model, with the dev
+// commands' overrides.
+func devSetup(dir, pundit, modelKey, modelName string, getenv func(string) string) (*config.Config, engine.Pundit, config.Model, backend.Backend, error) {
+	cfg, err := app.LoadConfig(dir, getenv)
+	if err != nil {
+		return nil, engine.Pundit{}, config.Model{}, nil, err
+	}
+	if pundit == "" {
+		pundit = cfg.Defaults.Pundit
+	}
+	p, model, err := cfg.Pundit(pundit)
+	if err != nil {
+		return nil, engine.Pundit{}, config.Model{}, nil, err
+	}
+	if modelKey != "" {
+		m, ok := cfg.Models[modelKey]
+		if !ok {
+			return nil, engine.Pundit{}, config.Model{}, nil, fmt.Errorf("there's no model called %q in [models]", modelKey)
+		}
+		model = m
+	}
+	if modelName != "" {
+		model.Model = modelName
+	}
+	be, err := app.NewBackend(model)
+	if err != nil {
+		return nil, engine.Pundit{}, config.Model{}, nil, err
+	}
+	return cfg, p, model, be, nil
+}
+
+// devOutlets turns a comma separated list of outlet names into their limits.
+func devOutlets(list string) ([]string, []engine.Limits, error) {
+	var outlets []string
+	var limits []engine.Limits
+	for _, n := range strings.Split(list, ",") {
+		n = strings.TrimSpace(n)
+		l, ok := devLimits[n]
+		if !ok {
+			return nil, nil, fmt.Errorf("there's no outlet called %q (have markdown and thoughts)", n)
+		}
+		outlets = append(outlets, n)
+		limits = append(limits, l)
+	}
+	return outlets, limits, nil
 }
 
 func short(hash string) string {

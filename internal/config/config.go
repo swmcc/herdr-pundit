@@ -39,6 +39,7 @@ const PunditsDir = "pundits"
 const (
 	BackendOpenAI    = "openai"
 	BackendClaudeCLI = "claude-cli"
+	BackendCodexCLI  = "codex-cli"
 )
 
 // MaxEmojis is the most emojis a pundit can list. A handful gives it a voice;
@@ -152,6 +153,10 @@ func Default() Config {
 				Name:    "claude",
 				Backend: BackendClaudeCLI,
 				Model:   "haiku",
+			},
+			"codex": {
+				Name:    "codex",
+				Backend: BackendCodexCLI,
 			},
 		},
 		Defaults: Defaults{Pundit: "sport", Outlets: []string{"markdown"}},
@@ -305,6 +310,9 @@ func validateSiteURL(raw string) error {
 	return errors.New("must use https, so your sign in never crosses the network in the clear")
 }
 
+// backendNames lists the backends for errors.
+var backendNames = strings.Join([]string{BackendOpenAI, BackendClaudeCLI, BackendCodexCLI}, ", ")
+
 var (
 	safeName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 	envName  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -326,14 +334,14 @@ func validateModel(m Model) error {
 		if m.Model == "" {
 			return fmt.Errorf("%s: the openai backend needs a model", where)
 		}
-	case BackendClaudeCLI:
+	case BackendClaudeCLI, BackendCodexCLI:
 		if m.BaseURL != "" {
-			return fmt.Errorf("%s: the claude-cli backend doesn't take a base_url", where)
+			return fmt.Errorf("%s: the %s backend doesn't take a base_url", where, m.Backend)
 		}
 	case "":
-		return fmt.Errorf("%s: backend is missing (%s or %s)", where, BackendOpenAI, BackendClaudeCLI)
+		return fmt.Errorf("%s: backend is missing (%s)", where, backendNames)
 	default:
-		return fmt.Errorf("%s: unknown backend %q (%s or %s)", where, m.Backend, BackendOpenAI, BackendClaudeCLI)
+		return fmt.Errorf("%s: unknown backend %q (%s)", where, m.Backend, backendNames)
 	}
 	if m.APIKeyEnv != "" && !envName.MatchString(m.APIKeyEnv) {
 		// Don't echo it: someone may have pasted the key itself in here.

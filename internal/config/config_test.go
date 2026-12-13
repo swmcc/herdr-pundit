@@ -26,6 +26,7 @@ func TestDefaults(t *testing.T) {
 	wantModels := map[string]Model{
 		"local":  {Name: "local", Backend: "openai", BaseURL: "http://localhost:11434/v1", Model: "llama3.1:8b"},
 		"claude": {Name: "claude", Backend: "claude-cli", Model: "haiku"},
+		"codex":  {Name: "codex", Backend: "codex-cli"},
 	}
 	if !reflect.DeepEqual(cfg.Models, wantModels) {
 		t.Errorf("models:\n got %#v\nwant %#v", cfg.Models, wantModels)
@@ -234,6 +235,9 @@ backend = "carrier-pigeon"`), `unknown backend "carrier-pigeon"`},
 		{"openai with no base_url", config(`[models.x]
 backend = "openai"
 model = "m"`), "needs a base_url"},
+		{"codex-cli with a base_url", config(`[models.x]
+backend = "codex-cli"
+base_url = "http://localhost:1234/v1"`), "the codex-cli backend doesn't take a base_url"},
 		{"default pundit that doesn't exist", config(`[defaults]
 pundit = "nobody"`), `[defaults] pundit "nobody" doesn't exist`},
 		{"no outlets", config(`[defaults]

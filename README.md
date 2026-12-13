@@ -345,7 +345,7 @@ Every reply starts with the pundit's icon, so readers can tell who's talking.
 
 ## Models
 
-Models are named in `pundit.toml` and pundits refer to them by name. These two
+Models are named in `pundit.toml` and pundits refer to them by name. These three
 are built in, and the built-in pundits use `claude`:
 
 ```toml
@@ -353,6 +353,10 @@ are built in, and the built-in pundits use `claude`:
 [models.claude]
 backend = "claude-cli"                    # runs `claude -p`, uses your subscription
 model   = "haiku"                         # or "sonnet", "opus" or a full model name
+
+[models.codex]
+backend = "codex-cli"                     # runs `codex exec`, uses your Codex sign in
+                                          # no model: Codex's default, or set one
 
 [models.local]
 backend  = "openai"                       # any OpenAI-compatible API
@@ -369,6 +373,7 @@ default will change back to local when the evals say a local model is good enoug
 | --- | --- |
 | `openai` | Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, Groq, OpenAI and anything else that speaks the OpenAI chat API |
 | `claude-cli` | `claude -p`, with no tools and no MCP servers, so it can only write text |
+| `codex-cli` | `codex exec`, read-only, ephemeral, with no shell, hooks, plugins or config, so it can only write text ([ADR 0015](docs/adr/0015-codex-cli-backend.md)) |
 
 API keys come from environment variables named in the config, never from the file
 itself.
@@ -549,6 +554,7 @@ internal/outlet/thoughts/
 internal/backend/      the Backend interface and backendtest
 internal/backend/openai/
 internal/backend/claudecli/
+internal/backend/codexcli/
 internal/config/       pundit.toml, pundits and the built-ins
 internal/herdr/        what herdr passes actions and popups: the Space and directories
 internal/ui/           the popups, thin over internal/app
@@ -598,7 +604,8 @@ before every push.
 - **A thread is opt-in per Space.** Spaces without a thread are never read.
 - **Local models keep everything on your machine** until you approve a post. The
   default Claude model sends the commit subjects, file names and your brief to
-  Anthropic through `claude -p`, just as your coding agent already does.
+  Anthropic through `claude -p`, just as your coding agent already does. A pundit
+  on `codex` sends the same to OpenAI through `codex exec`.
 - **Model output is untrusted.** Every draft goes through the reply rules before you
   see it, and only plain text reaches an outlet.
 - **Tokens live in the system keychain.** Delete the `herdr-pundit` client in
@@ -649,6 +656,7 @@ in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
 - [ ] An eval set: labelled commits, an agreement score and `make eval`, run
   against a local model and Claude ([#34](https://github.com/swmcc/herdr-pundit/issues/34)). See [docs/evals.md](docs/evals.md)
 - [x] Show support in the score, so it can't hide drift ([#35](https://github.com/swmcc/herdr-pundit/issues/35))
+- [x] A `codex-cli` backend, so Codex can judge and be evaluated ([#63](https://github.com/swmcc/herdr-pundit/issues/63))
 - [ ] A support call names the part of the brief it serves ([#36](https://github.com/swmcc/herdr-pundit/issues/36))
 - [ ] Merge and squash commits: call the commits inside, not the merge ([#37](https://github.com/swmcc/herdr-pundit/issues/37))
 - [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))

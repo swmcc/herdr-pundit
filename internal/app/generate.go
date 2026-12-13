@@ -47,8 +47,9 @@ type Request struct {
 // Generate runs the two steps: describe the batch blind, then judge it against
 // the brief. A judge answer that doesn't parse, gets the calls wrong or breaks a
 // reply rule gets one retry with the problem fed back. A second bad answer is a
-// *NoDraftError. An empty reply with good calls is ErrNothingToSay. A backend
-// error isn't retried: it's the model or the network, not the answer.
+// *NoDraftError. An empty reply with good calls is ErrNothingToSay, returned with
+// the calls so the evals can score them. A backend error isn't retried: it's the
+// model or the network, not the answer.
 func (a *App) Generate(ctx context.Context, r Request) (Generation, error) {
 	if r.Batch.Empty() {
 		return Generation{}, ErrNothingNew
@@ -82,13 +83,13 @@ func (a *App) Generate(ctx context.Context, r Request) (Generation, error) {
 		}
 		calls, reply, problem, err := check(r, answer)
 		if err != nil {
-			return Generation{}, err
+			return Generation{Description: description, Calls: calls, Attempts: attempt}, err
 		}
 		if problem == "" {
 			return Generation{Description: description, Calls: calls, Reply: reply, Attempts: attempt}, nil
 		}
 		if attempt >= attempts {
-			return Generation{}, &NoDraftError{Problem: problem}
+			return Generation{}, &NoDraftError{Problem: problem, Calls: calls}
 		}
 		a.progress("Asking again: " + problem)
 		prompt = engine.RetryPrompt(first, answer, problem)
@@ -97,7 +98,8 @@ func (a *App) Generate(ctx context.Context, r Request) (Generation, error) {
 
 // check reads a judge answer. It returns the calls and the tidied reply, or a
 // problem in words for the model's retry. Every problem with the calls and the
-// reply is listed at once, so the retry can fix them all.
+// reply is listed at once, so the retry can fix them all. Calls that were fine
+// come back even when the reply wasn't.
 func check(r Request, answer string) (calls []engine.CommitCall, reply, problem string, err error) {
 	j, perr := engine.ParseJudge(answer)
 	if perr != nil {
@@ -112,14 +114,17 @@ func check(r Request, answer string) (calls []engine.CommitCall, reply, problem 
 		if cerr != nil {
 			return nil, "", strings.Join(problems, " "), nil
 		}
-		return nil, "", "", ErrNothingToSay
+		return calls, "", "", ErrNothingToSay
 	}
 	reply, vs := engine.CheckReply(j.Reply, r.Pundit, r.Limits)
 	if len(vs) > 0 {
 		problems = append(problems, engine.Explain(vs))
 	}
 	if len(problems) > 0 {
-		return nil, "", strings.Join(problems, " "), nil
+		if cerr != nil {
+			calls = nil
+		}
+		return calls, "", strings.Join(problems, " "), nil
 	}
 	return calls, reply, "", nil
 }

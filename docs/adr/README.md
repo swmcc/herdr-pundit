@@ -20,6 +20,7 @@ one.
 | [0012](0012-thoughts-oauth-keychain.md) | Thoughts signs in with OAuth and keeps tokens in the keychain | Accepted |
 | [0013](0013-claude-by-default.md) | Claude by default, until the evals say otherwise | Accepted |
 | [0014](0014-no-draft-after-two-bad-answers.md) | Make no draft after two bad answers | Accepted |
+| [0015](0015-codex-cli-backend.md) | Add a `codex-cli` backend that can only return text | Accepted |
 
 To add one, copy [template.md](template.md), take the next number and open a pull
 request. The discussion happens on the pull request.

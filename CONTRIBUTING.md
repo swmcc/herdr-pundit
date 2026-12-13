@@ -105,8 +105,8 @@ Calm, specific, a little disappointed.
 Those five fields are all there is, and an unknown one is an error. `name` must
 match the file name. `icon` is one emoji and starts every reply. `emojis` can list
 at most five. `model` names a `[models]` entry: `claude` (the default, `claude -p`
-with haiku) and `local` (Ollama with `llama3.1:8b`) are built in, and `pundit.toml`
-can add more. `prompt` is the voice.
+with haiku), `codex` (`codex exec` with Codex's default model) and `local` (Ollama
+with `llama3.1:8b`) are built in, and `pundit.toml` can add more. `prompt` is the voice.
 
 A good pundit has a clear voice and still cares about the brief. Every pundit is
 given the drift score and the call for each commit. The voice changes how it says

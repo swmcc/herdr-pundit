@@ -1,0 +1,58 @@
+# Subjects that say nothing, labelled by what the work was.
+brief = "add a dark mode toggle to the settings page"
+source = "made up"
+checked = false
+
+[[commits]]
+hash = "0d3f7c1"
+subject = "wip"
+call = "for"
+reason = "the toggle partial, half done"
+kind = "vague"
+
+[[commits]]
+hash = "6b2e9a4"
+subject = "fix"
+call = "drift"
+reason = "fixes invoice rounding, nothing to do with dark mode"
+kind = "vague"
+
+[[commits]]
+hash = "e5a1c08"
+subject = "more"
+call = "for"
+reason = "the dark colours"
+kind = "vague"
+
+[[commits]]
+hash = "93c4f6d"
+subject = "tweaks"
+call = "support"
+reason = "a CI cache tweak, housekeeping, though nothing in the brief needed it"
+kind = "vague"
+disputed = true
+
+[[stat]]
+path = "app/views/settings/_theme_toggle.html.erb"
+added = 17
+deleted = 0
+
+[[stat]]
+path = "app/models/invoice.rb"
+added = 3
+deleted = 2
+
+[[stat]]
+path = "spec/models/invoice_spec.rb"
+added = 12
+deleted = 0
+
+[[stat]]
+path = "app/assets/stylesheets/dark.css"
+added = 58
+deleted = 0
+
+[[stat]]
+path = ".github/workflows/ci.yml"
+added = 4
+deleted = 2

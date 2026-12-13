@@ -1,0 +1,213 @@
+# One PR that starts on its title and drifts into onboarding, layout and tracking.
+brief = "add email confirmation for user registration"
+source = "real:catch #22"
+checked = false
+
+[[commits]]
+hash = "d44431a"
+subject = "✉️ Add email confirmation for user registration"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "a064d8b"
+subject = "🐛 Fix sign-in after password reset and confirm existing users"
+call = "for"
+reason = "confirms existing users, though half of it is a password reset fix"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "c3ff0f4"
+subject = "🎨 Use admin layout for account settings"
+call = "drift"
+reason = "an account settings layout change"
+kind = "plain"
+
+[[commits]]
+hash = "4e39f81"
+subject = "📝 Add onboarding step after email confirmation"
+call = "drift"
+reason = "an onboarding step the brief didn't ask for, though it follows confirmation"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "6b01056"
+subject = "👤 Show user initials in avatar when name is set"
+call = "drift"
+reason = "avatar initials"
+kind = "plain"
+
+[[commits]]
+hash = "0f03bf7"
+subject = "📊 Add MailJunky event tracking for user lifecycle"
+call = "drift"
+reason = "event tracking for analytics"
+kind = "plain"
+
+[[stat]]
+path = "app/controllers/admin/dashboard_controller.rb"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "app/controllers/email_confirmations_controller.rb"
+added = 20
+deleted = 2
+
+[[stat]]
+path = "app/controllers/registrations_controller.rb"
+added = 3
+deleted = 2
+
+[[stat]]
+path = "app/controllers/sessions_controller.rb"
+added = 6
+deleted = 2
+
+[[stat]]
+path = "app/mailers/user_mailer.rb"
+added = 8
+deleted = 0
+
+[[stat]]
+path = "app/models/user.rb"
+added = 26
+deleted = 0
+
+[[stat]]
+path = "app/views/admin/dashboard/index.html.erb"
+added = 13
+deleted = 1
+
+[[stat]]
+path = "app/views/user_mailer/confirmation.html.erb"
+added = 28
+deleted = 0
+
+[[stat]]
+path = "app/views/user_mailer/confirmation.text.erb"
+added = 9
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 5
+deleted = 1
+
+[[stat]]
+path = "db/migrate/20260301085632_add_email_confirmation_to_users.rb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "db/schema.rb"
+added = 3
+deleted = 2
+
+[[stat]]
+path = "test/controllers/email_confirmations_controller_test.rb"
+added = 45
+deleted = 3
+
+[[stat]]
+path = "test/controllers/registrations_controller_test.rb"
+added = 38
+deleted = 0
+
+[[stat]]
+path = "test/controllers/sessions_controller_test.rb"
+added = 11
+deleted = 2
+
+[[stat]]
+path = "test/fixtures/users.yml"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "app/controllers/passwords_controller.rb"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20260301090635_confirm_existing_users.rb"
+added = 14
+deleted = 0
+
+[[stat]]
+path = "test/controllers/passwords_controller_test.rb"
+added = 10
+deleted = 0
+
+[[stat]]
+path = "app/controllers/account_controller.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "app/views/account/_tabs.html.erb"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "app/views/account/billing.html.erb"
+added = 6
+deleted = 2
+
+[[stat]]
+path = "app/views/account/password.html.erb"
+added = 5
+deleted = 1
+
+[[stat]]
+path = "app/views/account/profile.html.erb"
+added = 5
+deleted = 1
+
+[[stat]]
+path = "app/controllers/onboarding_controller.rb"
+added = 30
+deleted = 0
+
+[[stat]]
+path = "app/views/onboarding/show.html.erb"
+added = 56
+deleted = 1
+
+[[stat]]
+path = "test/controllers/onboarding_controller_test.rb"
+added = 68
+deleted = 0
+
+[[stat]]
+path = "app/views/layouts/admin.html.erb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "app/views/shared/_navbar.html.erb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "test/models/user_test.rb"
+added = 25
+deleted = 0
+
+[[stat]]
+path = "app/jobs/track_event_job.rb"
+added = 40
+deleted = 0
+
+[[stat]]
+path = "app/services/event_tracker.rb"
+added = 48
+deleted = 0
+
+[[stat]]
+path = "test/services/event_tracker_test.rb"
+added = 44
+deleted = 0

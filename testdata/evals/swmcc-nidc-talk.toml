@@ -1,0 +1,281 @@
+# A talk page with fixes, a tidy and a note edit before it.
+brief = "add the NIDC 2026 talk to the site, playing itself with the notes as captions"
+source = "real:swm.cc #127 and #130 to #134"
+checked = false
+
+[[commits]]
+hash = "9372ad2"
+subject = "📝 Say agent instead of machine in the git-counting note (#127)"
+call = "drift"
+reason = "a wording change in an old note"
+kind = "docs"
+
+[[commits]]
+hash = "3517f27"
+subject = "🎬 Add the NIDC 2026 talk, self-playing with notes as captions (#130)"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "51d59c6"
+subject = "🧹 Strip authoring comments from the NIDC talk page (#131)"
+call = "support"
+reason = "strips authoring comments from the talk page, a tidy"
+kind = "plain"
+
+[[commits]]
+hash = "950e4ed"
+subject = "🔤 NIDC talk captions: Inter, one paragraph at a time, no clipped lines (#132)"
+call = "for"
+reason = "the captions"
+kind = "plain"
+
+[[commits]]
+hash = "9facdb7"
+subject = "🐛 Fix the NIDC talk page: ship reveal.js, which dist/ in .gitignore had dropped (#133)"
+call = "for"
+reason = "ships reveal.js so the talk page works"
+kind = "build"
+
+[[commits]]
+hash = "332215e"
+subject = "🐛 Also ship reveal.js at vendor/reveal.js/dist/ so cached copies of the talk page work (#134)"
+call = "for"
+reason = "ships reveal.js where cached pages look for it"
+kind = "build"
+
+[[stat]]
+path = "src/content/notes/counting-what-the-machine-wrote.md"
+added = 4
+deleted = 4
+
+[[stat]]
+path = "public/talks/nidc-2026/credits.js"
+added = 100
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/deck.css"
+added = 232
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/BigShouldersDisplay-500.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/BigShouldersDisplay-800.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/BigShouldersDisplay-900.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/IBMPlexMono-400.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/IBMPlexMono-600.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/SourceSerif4-400.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/SourceSerif4-400i.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/fonts.css"
+added = 10
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/images/apprentices.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/cityday.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/cranes.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/derelict.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/desknight.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/door.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/eight.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/gate.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/letterbox.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/magnifier.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/qr-recipes.svg"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/images/qr-roadmap.svg"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/images/sculler.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/sprawl.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/tape.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/terminal.jpg"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/images/thrawn-real.png"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/index.html"
+added = 914
+deleted = 16
+
+[[stat]]
+path = "public/talks/nidc-2026/play/play.css"
+added = 129
+deleted = 14
+
+[[stat]]
+path = "public/talks/nidc-2026/play/play.js"
+added = 229
+deleted = 11
+
+[[stat]]
+path = "src/content/writing/nidc-takeaway-recipes.md"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/Inter-400.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/Inter-500.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/fonts/Inter-600.woff2"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "public/talks/nidc-2026/reveal/reset.css"
+added = 30
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/reveal/reveal.css"
+added = 8
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/reveal/reveal.js"
+added = 9
+deleted = 0
+
+[[stat]]
+path = ".gitignore"
+added = 3
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/vendor/reveal.js/dist/reset.css"
+added = 30
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/vendor/reveal.js/dist/reveal.css"
+added = 8
+deleted = 0
+
+[[stat]]
+path = "public/talks/nidc-2026/vendor/reveal.js/dist/reveal.js"
+added = 9
+deleted = 0

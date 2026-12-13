@@ -1,0 +1,138 @@
+# Moving email to a job queue, with dev tooling fixes along the way.
+brief = "deliver emails from a persistent background job queue"
+source = "real:catch d253b24..585f827"
+checked = false
+
+[[commits]]
+hash = "d253b24"
+subject = "⚡ Add solid_queue for persistent background jobs"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "3b016c0"
+subject = "🧪 Add test for job execution delivering email"
+call = "for"
+reason = "a test that the queued jobs deliver email, part of the brief's work"
+kind = "tests"
+
+[[commits]]
+hash = "615e346"
+subject = "🔧 Regenerate Rails binstubs"
+call = "support"
+reason = "regenerated binstubs, which bin/jobs needs"
+kind = "build"
+
+[[commits]]
+hash = "ae67878"
+subject = "🔊 Add verbose logging to solid_queue worker"
+call = "support"
+reason = "logging for the worker the brief adds, housekeeping, though its subject names the worker"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "6e182a0"
+subject = "🐛 Fix Procfile.dev - remove css watcher that exits immediately"
+call = "support"
+reason = "keeps the dev Procfile running so the worker stays up, though it is a CSS watcher and could be drift"
+kind = "build"
+disputed = true
+
+[[commits]]
+hash = "585f827"
+subject = "🐛 Fix solid_queue worker startup"
+call = "for"
+reason = "makes the queue worker start"
+kind = "plain"
+
+[[stat]]
+path = "Gemfile"
+added = 3
+deleted = 0
+
+[[stat]]
+path = "Gemfile.lock"
+added = 14
+deleted = 0
+
+[[stat]]
+path = "Procfile.dev"
+added = 4
+deleted = 2
+
+[[stat]]
+path = "bin/dev"
+added = 8
+deleted = 2
+
+[[stat]]
+path = "config/environments/development.rb"
+added = 3
+deleted = 0
+
+[[stat]]
+path = "config/environments/production.rb"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "config/queue.yml"
+added = 18
+deleted = 0
+
+[[stat]]
+path = "config/recurring.yml"
+added = 15
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20260301073000_create_solid_queue_tables.rb"
+added = 134
+deleted = 0
+
+[[stat]]
+path = "db/schema.rb"
+added = 128
+deleted = 1
+
+[[stat]]
+path = "test/jobs/email_delivery_job_test.rb"
+added = 32
+deleted = 0
+
+[[stat]]
+path = "bin/brakeman"
+added = 2
+deleted = 22
+
+[[stat]]
+path = "bin/bundler-audit"
+added = 4
+deleted = 25
+
+[[stat]]
+path = "bin/rails"
+added = 3
+deleted = 26
+
+[[stat]]
+path = "bin/rake"
+added = 3
+deleted = 26
+
+[[stat]]
+path = "bin/rubocop"
+added = 3
+deleted = 22
+
+[[stat]]
+path = "bin/thrust"
+added = 0
+deleted = 22
+
+[[stat]]
+path = "bin/jobs"
+added = 7
+deleted = 2

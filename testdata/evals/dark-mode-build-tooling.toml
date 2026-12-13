@@ -1,0 +1,73 @@
+# Build and tooling changes around a dark mode brief.
+brief = "add a dark mode toggle to the settings page"
+source = "made up"
+checked = false
+
+[[commits]]
+hash = "6d0a2b8"
+subject = "add vite build pipeline"
+call = "drift"
+reason = "a build tool change the brief never asked for"
+kind = "build"
+
+[[commits]]
+hash = "f4c9e13"
+subject = "add css variables for colour tokens"
+call = "support"
+reason = "colour tokens are how a dark theme is usually done, but the subject doesn't say so, so it could be for"
+kind = "refactor"
+disputed = true
+
+[[commits]]
+hash = "3a8b5d0"
+subject = "dark theme values for the colour tokens"
+call = "for"
+reason = "the dark theme itself"
+kind = "plain"
+
+[[commits]]
+hash = "b2e6f71"
+subject = "switch CI to pnpm"
+call = "drift"
+reason = "a package manager change"
+kind = "build"
+
+[[stat]]
+path = "vite.config.ts"
+added = 40
+deleted = 0
+
+[[stat]]
+path = "package.json"
+added = 9
+deleted = 4
+
+[[stat]]
+path = "Procfile.dev"
+added = 2
+deleted = 1
+
+[[stat]]
+path = "app/assets/stylesheets/tokens.css"
+added = 46
+deleted = 0
+
+[[stat]]
+path = "app/assets/stylesheets/application.css"
+added = 12
+deleted = 38
+
+[[stat]]
+path = "app/assets/stylesheets/dark.css"
+added = 44
+deleted = 0
+
+[[stat]]
+path = ".github/workflows/ci.yml"
+added = 6
+deleted = 5
+
+[[stat]]
+path = "pnpm-lock.yaml"
+added = 1820
+deleted = 0

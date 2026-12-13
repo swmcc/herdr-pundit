@@ -1,0 +1,102 @@
+# Wiring up an email provider, with branded templates slipped in.
+brief = "send production email through MailJunky"
+source = "real:catch #20 then eeaba76, 9c9fe6c and #21"
+checked = false
+
+[[commits]]
+hash = "48479d3"
+subject = "📧 Add MailJunky for production email + letter_opener_web for development"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "80c599f"
+subject = "📧 Use ENV var for MailJunky API key instead of credentials"
+call = "for"
+reason = "where the API key comes from, part of wiring it up"
+kind = "plain"
+
+[[commits]]
+hash = "795f215"
+subject = "📧 Revert to using credentials for MailJunky API key"
+call = "for"
+reason = "settles where the API key lives"
+kind = "plain"
+
+[[commits]]
+hash = "eeaba76"
+subject = "🐛 Update mailjunky to fixed version (ce4ebbe)"
+call = "support"
+reason = "bumps the mailjunky gem to a fixed version the integration needs"
+kind = "deps"
+
+[[commits]]
+hash = "9c9fe6c"
+subject = "🔐 Add mailjunky API key to credentials"
+call = "for"
+reason = "the API key production needs to send"
+kind = "plain"
+
+[[commits]]
+hash = "2836fed"
+subject = "🎨 Brand email templates to match site design"
+call = "drift"
+reason = "how the emails look, not how they are sent, though it is still email work"
+kind = "plain"
+disputed = true
+
+[[stat]]
+path = "Gemfile"
+added = 6
+deleted = 0
+
+[[stat]]
+path = "Gemfile.lock"
+added = 31
+deleted = 1
+
+[[stat]]
+path = "app/mailers/application_mailer.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "config/environments/development.rb"
+added = 4
+deleted = 2
+
+[[stat]]
+path = "config/environments/production.rb"
+added = 8
+deleted = 14
+
+[[stat]]
+path = "config/routes.rb"
+added = 3
+deleted = 0
+
+[[stat]]
+path = "config/credentials.yml.enc"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "app/views/layouts/mailer.html.erb"
+added = 44
+deleted = 5
+
+[[stat]]
+path = "app/views/layouts/mailer.text.erb"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "app/views/passwords_mailer/reset.html.erb"
+added = 25
+deleted = 3
+
+[[stat]]
+path = "app/views/passwords_mailer/reset.text.erb"
+added = 7
+deleted = 1

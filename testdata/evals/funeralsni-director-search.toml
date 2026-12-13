@@ -1,0 +1,140 @@
+# A PR named for search where most of the work is something else.
+brief = "add search for funeral directors"
+source = "real:funeralsni #4"
+checked = false
+
+[[commits]]
+hash = "8a3cb4c"
+subject = "✨ - Added director pages and ensured a friendly url"
+call = "drift"
+reason = "director pages with slugs, though search results need somewhere to link to"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "c317286"
+subject = "✨ - Added email and blurb to Director and added director page listing mockup"
+call = "drift"
+reason = "email and blurb fields"
+kind = "plain"
+
+[[commits]]
+hash = "a28a73a"
+subject = "💄 table is now aligned with the rest of the page for directors"
+call = "drift"
+reason = "table alignment"
+kind = "plain"
+
+[[commits]]
+hash = "da9569b"
+subject = "✨ - Added director search"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "87def22"
+subject = "💄 - Enhanced the navigation links"
+call = "drift"
+reason = "navigation links"
+kind = "plain"
+
+[[stat]]
+path = "Gemfile"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "Gemfile.lock"
+added = 3
+deleted = 0
+
+[[stat]]
+path = "app/controllers/funeral_directors_controller.rb"
+added = 20
+deleted = 1
+
+[[stat]]
+path = "app/models/funeral_director.rb"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "app/views/funeral_directors/index.html.erb"
+added = 67
+deleted = 100
+
+[[stat]]
+path = "app/views/funeral_directors/show.html.erb"
+added = 83
+deleted = 1
+
+[[stat]]
+path = "config/initializers/friendly_id.rb"
+added = 107
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "db/migrate/20240819121858_create_friendly_id_slugs.rb"
+added = 21
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20240819121941_add_slug_to_funeral_directors.rb"
+added = 6
+deleted = 0
+
+[[stat]]
+path = "db/schema.rb"
+added = 19
+deleted = 3
+
+[[stat]]
+path = "config/tailwind.config.js"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20240819133552_add_email_to_funeral_directors.rb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20240819141217_add_blurb_to_funeral_directors.rb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "db/seeds.rb"
+added = 32
+deleted = 14
+
+[[stat]]
+path = "app/views/funeral_directors/_list.html.erb"
+added = 40
+deleted = 0
+
+[[stat]]
+path = "app/views/funeral_directors/index.turbo_stream.erb"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20240819152552_add_county_to_funeral_directors.rb"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "db/seeds/funeral_directors.rb"
+added = 56
+deleted = 0
+
+[[stat]]
+path = "app/views/layouts/application.html.erb"
+added = 4
+deleted = 4

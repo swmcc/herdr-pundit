@@ -1,0 +1,179 @@
+# Deploy config with a big UI change and a lint pass.
+brief = "deploy thoughts to Hatchbox"
+source = "real:thoughts 0fd8eb0..6bce220"
+checked = false
+
+[[commits]]
+hash = "0fd8eb0"
+subject = "✨ Add Twitter/X-style UI with profile header, search, and short URLs"
+call = "drift"
+reason = "a whole new UI"
+kind = "plain"
+
+[[commits]]
+hash = "6c05a17"
+subject = "🤖 - Rubocop fixes"
+call = "support"
+reason = "lint fixes, housekeeping"
+kind = "vague"
+
+[[commits]]
+hash = "ec37eaa"
+subject = "🔧 Simplify production database config for Hatchbox"
+call = "for"
+reason = "the database config Hatchbox needs"
+kind = "build"
+
+[[commits]]
+hash = "9921a24"
+subject = "🔧 Remove Solid gems for simpler Hatchbox deployment"
+call = "for"
+reason = "drops gems to make the Hatchbox deploy simpler and says so"
+kind = "build"
+
+[[commits]]
+hash = "6bce220"
+subject = "📱 Add PWA support for admin interface"
+call = "drift"
+reason = "PWA support for admin"
+kind = "plain"
+
+[[stat]]
+path = "app/assets/tailwind/application.css"
+added = 57
+deleted = 11
+
+[[stat]]
+path = "app/controllers/admin/thoughts_controller.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "app/controllers/api/thoughts_controller.rb"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "app/controllers/pages_controller.rb"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "app/controllers/thoughts_controller.rb"
+added = 6
+deleted = 1
+
+[[stat]]
+path = "app/javascript/controllers/dropdown_controller.js"
+added = 24
+deleted = 0
+
+[[stat]]
+path = "app/models/thought.rb"
+added = 12
+deleted = 0
+
+[[stat]]
+path = "app/views/layouts/application.html.erb"
+added = 41
+deleted = 29
+
+[[stat]]
+path = "app/views/pages/about.html.erb"
+added = 72
+deleted = 0
+
+[[stat]]
+path = "app/views/pages/colophon.html.erb"
+added = 122
+deleted = 0
+
+[[stat]]
+path = "app/views/shared/_thought_card.html.erb"
+added = 24
+deleted = 15
+
+[[stat]]
+path = "app/views/thoughts/index.html.erb"
+added = 118
+deleted = 23
+
+[[stat]]
+path = "app/views/thoughts/index.turbo_stream.erb"
+added = 7
+deleted = 4
+
+[[stat]]
+path = "app/views/thoughts/show.html.erb"
+added = 34
+deleted = 21
+
+[[stat]]
+path = "config/routes.rb"
+added = 4
+deleted = 0
+
+[[stat]]
+path = "db/migrate/20260124012515_add_public_id_to_thoughts.rb"
+added = 18
+deleted = 0
+
+[[stat]]
+path = "db/schema.rb"
+added = 3
+deleted = 1
+
+[[stat]]
+path = "spec/requests/api/thoughts_spec.rb"
+added = 5
+deleted = 5
+
+[[stat]]
+path = "spec/requests/thoughts_spec.rb"
+added = 11
+deleted = 0
+
+[[stat]]
+path = "db/seeds.rb"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "config/database.yml"
+added = 2
+deleted = 17
+
+[[stat]]
+path = "Gemfile"
+added = 3
+deleted = 3
+
+[[stat]]
+path = "Gemfile.lock"
+added = 0
+deleted = 25
+
+[[stat]]
+path = "config/cable.yml"
+added = 1
+deleted = 10
+
+[[stat]]
+path = "config/cache.yml"
+added = 7
+deleted = 9
+
+[[stat]]
+path = "config/environments/production.rb"
+added = 4
+deleted = 5
+
+[[stat]]
+path = "app/views/layouts/admin.html.erb"
+added = 9
+deleted = 1
+
+[[stat]]
+path = "public/manifest.json"
+added = 17
+deleted = 0

@@ -1,0 +1,124 @@
+# Checkpoints that wander from a holding page into pricing, about and restyling.
+brief = "put up a holding page for notifymesoon.com"
+source = "real:catch c1bd92f..ffb2be5, checkpoints made up"
+checked = false
+
+[[steps]]
+kind = "checkpoint"
+text = "holding page is up, now pricing and about pages"
+
+[[steps]]
+kind = "checkpoint"
+text = "pricing is done, now restyle the auth pages and admin in olive"
+
+[[commits]]
+hash = "c1bd92f"
+subject = "📄 Add pricing and about pages"
+call = "drift"
+reason = "pricing and about pages are a site, not a holding page, though a launch page often links to them"
+kind = "wander"
+disputed = true
+
+[[commits]]
+hash = "111b14f"
+subject = "🔧 Fix footer and CTA link"
+call = "for"
+reason = "fixes the footer and call to action, though they may belong to the new pages"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "5ff3ecb"
+subject = "🎨 Make both pricing buttons consistent"
+call = "drift"
+reason = "pricing button styling"
+kind = "wander"
+
+[[commits]]
+hash = "bbe6b11"
+subject = "🎨 Apply olive styling to auth pages and admin layout"
+call = "drift"
+reason = "restyling the auth pages and admin, which the checkpoint asked for but the brief didn't"
+kind = "wander"
+
+[[commits]]
+hash = "ffb2be5"
+subject = "🎨 Align pricing buttons, update about page, olive admin styling"
+call = "drift"
+reason = "more pricing, about and admin styling"
+kind = "wander"
+
+[[stat]]
+path = "app/controllers/pages_controller.rb"
+added = 8
+deleted = 0
+
+[[stat]]
+path = "app/views/pages/about.html.erb"
+added = 193
+deleted = 5
+
+[[stat]]
+path = "app/views/pages/holding.html.erb"
+added = 8
+deleted = 8
+
+[[stat]]
+path = "app/views/pages/pricing.html.erb"
+added = 154
+deleted = 4
+
+[[stat]]
+path = "config/routes.rb"
+added = 2
+deleted = 0
+
+[[stat]]
+path = "app/views/layouts/admin.html.erb"
+added = 89
+deleted = 15
+
+[[stat]]
+path = "app/views/passwords/edit.html.erb"
+added = 74
+deleted = 16
+
+[[stat]]
+path = "app/views/passwords/new.html.erb"
+added = 75
+deleted = 13
+
+[[stat]]
+path = "app/views/registrations/new.html.erb"
+added = 45
+deleted = 31
+
+[[stat]]
+path = "app/views/sessions/new.html.erb"
+added = 45
+deleted = 40
+
+[[stat]]
+path = "app/views/admin/sites/_form.html.erb"
+added = 21
+deleted = 21
+
+[[stat]]
+path = "app/views/admin/sites/index.html.erb"
+added = 16
+deleted = 16
+
+[[stat]]
+path = "app/views/admin/sites/show.html.erb"
+added = 37
+deleted = 37
+
+[[stat]]
+path = "app/views/admin/subscribers/index.html.erb"
+added = 20
+deleted = 20
+
+[[stat]]
+path = "public/icon.svg"
+added = 8
+deleted = 2

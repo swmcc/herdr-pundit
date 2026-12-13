@@ -1,0 +1,72 @@
+# A rebrief that narrows the job, in an Elixir app.
+brief = "add a GraphQL API for posts"
+source = "made up"
+checked = false
+
+[[steps]]
+kind = "rebrief"
+text = "forget GraphQL, a JSON endpoint for the feed is enough"
+
+[[commits]]
+hash = "2e6f8a1"
+subject = "add absinthe schema for comments"
+call = "drift"
+reason = "more GraphQL after GraphQL was dropped"
+kind = "rebrief"
+
+[[commits]]
+hash = "c93b0d7"
+subject = "remove absinthe"
+call = "support"
+reason = "clears out the dropped approach, housekeeping, though it is undoing old work rather than serving the new brief"
+kind = "deps"
+disputed = true
+
+[[commits]]
+hash = "4a1d5e2"
+subject = "add FeedController json index"
+call = "for"
+reason = "the JSON feed endpoint"
+kind = "rebrief"
+
+[[commits]]
+hash = "f60c2b9"
+subject = "feed json tests"
+call = "for"
+reason = "tests for the JSON feed the new brief asked for"
+kind = "tests"
+
+[[stat]]
+path = "lib/app_web/schema/comment_types.ex"
+added = 34
+deleted = 0
+
+[[stat]]
+path = "mix.exs"
+added = 0
+deleted = 2
+
+[[stat]]
+path = "mix.lock"
+added = 0
+deleted = 6
+
+[[stat]]
+path = "lib/app_web/router.ex"
+added = 3
+deleted = 4
+
+[[stat]]
+path = "lib/app_web/controllers/feed_controller.ex"
+added = 21
+deleted = 0
+
+[[stat]]
+path = "lib/app_web/controllers/feed_json.ex"
+added = 18
+deleted = 0
+
+[[stat]]
+path = "test/app_web/controllers/feed_controller_test.exs"
+added = 46
+deleted = 0

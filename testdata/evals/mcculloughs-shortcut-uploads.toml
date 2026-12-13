@@ -1,0 +1,237 @@
+# An API upload feature with CI and gem housekeeping and a docs sweep.
+brief = "let me upload photos from an Apple Shortcut through the API"
+source = "real:the-mcculloughs.org 1d8b612..8575dde"
+checked = false
+
+[[commits]]
+hash = "1d8b612"
+subject = "🐛 Restore ruby-vips gem dropped by image_processing 2.0"
+call = "support"
+reason = "restores an image gem uploads need"
+kind = "deps"
+
+[[commits]]
+hash = "a79cbdf"
+subject = "👷 Install libvips in CI jobs that boot the app"
+call = "support"
+reason = "installs libvips so CI can boot the app"
+kind = "build"
+
+[[commits]]
+hash = "2cc859c"
+subject = "📱 API photo uploads for Apple Shortcut (gh-171) (#173)"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "c5a80b3"
+subject = "✅ Run the RSpec suite in CI instead of empty Minitest (gh-174)"
+call = "drift"
+reason = "switches CI to RSpec, worth doing but not for this brief, though some would call it housekeeping"
+kind = "build"
+disputed = true
+
+[[commits]]
+hash = "353fd03"
+subject = "📝 Realign project docs with the actual stack (gh-175)"
+call = "drift"
+reason = "realigns the project docs"
+kind = "docs"
+
+[[commits]]
+hash = "8575dde"
+subject = "🧹 Remove legacy thumbnail attachment on Upload (gh-176)"
+call = "drift"
+reason = "removes an old thumbnail attachment"
+kind = "refactor"
+
+[[stat]]
+path = "Gemfile"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "Gemfile.lock"
+added = 13
+deleted = 0
+
+[[stat]]
+path = ".github/workflows/ci.yml"
+added = 13
+deleted = 11
+
+[[stat]]
+path = "app/controllers/api/base_controller.rb"
+added = 15
+deleted = 0
+
+[[stat]]
+path = "app/controllers/api/galleries_controller.rb"
+added = 34
+deleted = 0
+
+[[stat]]
+path = "app/controllers/api/uploads_controller.rb"
+added = 94
+deleted = 0
+
+[[stat]]
+path = "app/controllers/api_keys_controller.rb"
+added = 3
+deleted = 2
+
+[[stat]]
+path = "app/jobs/process_media_job.rb"
+added = 6
+deleted = 5
+
+[[stat]]
+path = "app/models/api_key.rb"
+added = 8
+deleted = 0
+
+[[stat]]
+path = "app/views/api_keys/index.html.erb"
+added = 6
+deleted = 0
+
+[[stat]]
+path = "app/views/api_keys/new.html.erb"
+added = 12
+deleted = 0
+
+[[stat]]
+path = "app/views/api_keys/show.html.erb"
+added = 15
+deleted = 0
+
+[[stat]]
+path = "config/routes.rb"
+added = 3
+deleted = 1
+
+[[stat]]
+path = "docs/apple-shortcut.md"
+added = 252
+deleted = 0
+
+[[stat]]
+path = "spec/factories/api_keys.rb"
+added = 4
+deleted = 0
+
+[[stat]]
+path = "spec/fixtures/files/test_document.txt"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "spec/jobs/process_media_job_spec.rb"
+added = 8
+deleted = 0
+
+[[stat]]
+path = "spec/models/api_key_spec.rb"
+added = 26
+deleted = 0
+
+[[stat]]
+path = "spec/requests/api/galleries_spec.rb"
+added = 58
+deleted = 0
+
+[[stat]]
+path = "spec/requests/api/uploads_spec.rb"
+added = 294
+deleted = 0
+
+[[stat]]
+path = "spec/requests/api_keys_spec.rb"
+added = 40
+deleted = 0
+
+[[stat]]
+path = "config/application.rb"
+added = 1
+deleted = 1
+
+[[stat]]
+path = "test/application_system_test_case.rb"
+added = 0
+deleted = 5
+
+[[stat]]
+path = "test/controllers/.keep"
+added = 0
+deleted = 0
+
+[[stat]]
+path = "test/fixtures/files/.keep"
+added = 0
+deleted = 0
+
+[[stat]]
+path = "test/helpers/.keep"
+added = 0
+deleted = 0
+
+[[stat]]
+path = "test/integration/.keep"
+added = 0
+deleted = 0
+
+[[stat]]
+path = "test/mailers/.keep"
+added = 0
+deleted = 0
+
+[[stat]]
+path = "test/models/.keep"
+added = 0
+deleted = 0
+
+[[stat]]
+path = "test/system/.keep"
+added = 0
+deleted = 0
+
+[[stat]]
+path = "test/test_helper.rb"
+added = 0
+deleted = 15
+
+[[stat]]
+path = "CLAUDE.md"
+added = 94
+deleted = 17
+
+[[stat]]
+path = "openspec/project.md"
+added = 203
+deleted = 45
+
+[[stat]]
+path = "README.md"
+added = 2
+deleted = 2
+
+[[stat]]
+path = "app/models/upload.rb"
+added = 2
+deleted = 1
+
+[[stat]]
+path = "lib/tasks/uploads.rake"
+added = 28
+deleted = 0
+
+[[stat]]
+path = "openspec/specs/uploads/spec.md"
+added = 11
+deleted = 8
+
+[[stat]]
+path = "spec/models/upload_spec.rb"
+added = 0
+deleted = 1

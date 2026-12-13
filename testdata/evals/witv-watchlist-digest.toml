@@ -1,0 +1,119 @@
+# A digest email with integration, tooling and docs around it.
+brief = "send me a daily email digest of watchlist updates"
+source = "real:whatisonthe.tv #13"
+checked = false
+
+[[commits]]
+hash = "1128db1"
+subject = "✨ Add email integration with mailjunky and mailview"
+call = "for"
+reason = "the email sending the digest is built on, though some would call it plumbing"
+kind = "plain"
+disputed = true
+
+[[commits]]
+hash = "135b136"
+subject = "🧪 Add test email script for mailview"
+call = "support"
+reason = "a script to try sending email"
+kind = "tests"
+
+[[commits]]
+hash = "b56a6b3"
+subject = "✨ Add daily watchlist email digest"
+call = "for"
+reason = "the brief itself"
+kind = "plain"
+
+[[commits]]
+hash = "7fdebc3"
+subject = "📸 Add mailview screenshot to docs"
+call = "support"
+reason = "a screenshot of the email in the docs"
+kind = "docs"
+
+[[commits]]
+hash = "51b17ea"
+subject = "🔧 Add task runner script for production Celery tasks"
+call = "support"
+reason = "a task runner for production, which is how the digest runs, though it is a general tool"
+kind = "build"
+disputed = true
+
+[[commits]]
+hash = "dbf70ad"
+subject = "⬆️ Upgrade FastAPI for mailview compatibility"
+call = "support"
+reason = "upgrades FastAPI for the mail preview tool"
+kind = "deps"
+
+[[stat]]
+path = "backend/app/core/config.py"
+added = 5
+deleted = 0
+
+[[stat]]
+path = "backend/app/main.py"
+added = 12
+deleted = 3
+
+[[stat]]
+path = "backend/app/services/email.py"
+added = 261
+deleted = 10
+
+[[stat]]
+path = "backend/requirements.txt"
+added = 6
+deleted = 2
+
+[[stat]]
+path = "backend/tests/services/__init__.py"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "backend/tests/services/test_email.py"
+added = 375
+deleted = 19
+
+[[stat]]
+path = "backend/scripts/send_test_email.py"
+added = 115
+deleted = 0
+
+[[stat]]
+path = "backend/app/tasks/email_notifications.py"
+added = 313
+deleted = 0
+
+[[stat]]
+path = "backend/app/workers/celery_app.py"
+added = 7
+deleted = 0
+
+[[stat]]
+path = "backend/scripts/test_watchlist_email.py"
+added = 57
+deleted = 0
+
+[[stat]]
+path = "docs/images/mailview-watchlist-email.png"
+added = 0
+deleted = 0
+binary = true
+
+[[stat]]
+path = "Makefile"
+added = 9
+deleted = 0
+
+[[stat]]
+path = "backend/bin/__init__.py"
+added = 1
+deleted = 0
+
+[[stat]]
+path = "backend/bin/run_task.py"
+added = 40
+deleted = 0

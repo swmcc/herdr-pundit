@@ -251,6 +251,49 @@ func TestCheckReplyValidates(t *testing.T) {
 	}
 }
 
+// voice is the sport persona as it was when a local model copied its example
+// line into a reply about something else entirely. See issue #49.
+const voice = `Drift is the story of the match. "They've brought on a build pipeline! In the
+85th minute! Nobody asked for a build pipeline!" Say what the brief was.`
+
+func TestCopied(t *testing.T) {
+	tests := []struct {
+		name  string
+		reply string
+		want  string
+	}{
+		{"the lifted line is caught", "🎙️ They've brought on a build pipeline! In the 25th minute! Nobody asked for a build pipeline!", "They've brought on a build pipeline In the"},
+		{"punctuation and case don't hide it", "THEY'VE BROUGHT ON A BUILD, pipeline.", "THEY'VE BROUGHT ON A BUILD pipeline"},
+		{"curly apostrophes don't hide it", "They’ve brought on a build pipeline", "They’ve brought on a build pipeline"},
+		{"the whole run is reported", "and then nobody asked for a build pipeline in the 85th minute", "nobody asked for a build pipeline"},
+		{"four words in a row is a phrase, not a copy", "Say what the brief wants and get on with it", ""},
+		{"the same words in another order are fine", "a build pipeline nobody asked for", ""},
+		{"a reply in its own words is fine", "Three commits on the score line and the brief still stands. Lovely stuff.", ""},
+		{"an empty reply copies nothing", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Copied(tt.reply, voice); got != tt.want {
+				t.Errorf("Copied(%q) = %q, want %q", tt.reply, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCheckReplyRefusesACopiedLine(t *testing.T) {
+	p := Pundit{Name: "sport", Icon: "🎙️", Prompt: voice}
+	_, vs := CheckReply("🎙️ They've brought on a build pipeline! In the 25th minute!", p, []Limits{thoughts})
+	if len(vs) != 1 || vs[0].Rule != RuleCopied {
+		t.Fatalf("got %q, want one %q violation", Explain(vs), RuleCopied)
+	}
+	if !strings.Contains(vs[0].Detail, "brought on a build pipeline") || !strings.Contains(vs[0].Detail, "own words") {
+		t.Errorf("the instruction doesn't say what was copied or what to do: %q", vs[0].Detail)
+	}
+	if _, vs := CheckReply("🎙️ The score line's moved on and nothing else has. Lovely.", p, []Limits{thoughts}); len(vs) != 0 {
+		t.Errorf("a reply in its own words was refused: %s", Explain(vs))
+	}
+}
+
 func TestCheckReplyNeverTruncates(t *testing.T) {
 	in := strings.Repeat("the punchline is at the end ", 20) + "PUNCHLINE"
 	got, vs := CheckReply(in, sport, []Limits{thoughts})
@@ -296,6 +339,8 @@ func FuzzReplyRules(f *testing.F) {
 		strings.Repeat("🧑‍💻", 50),
 		strings.Repeat("a", 139),
 		"\n\n\t",
+		"They've brought on a build pipeline! In the 85th minute!",
+		"They’ve BROUGHT on a build, pipeline",
 	}
 	for _, s := range seeds {
 		for i := range fuzzIcons {
@@ -310,7 +355,7 @@ func FuzzReplyRules(f *testing.F) {
 				limits = append(limits, l)
 			}
 		}
-		reply, vs := CheckReply(text, Pundit{Icon: icon}, limits)
+		reply, vs := CheckReply(text, Pundit{Icon: icon, Prompt: voice}, limits)
 		if len(vs) > 0 {
 			for _, v := range vs {
 				if v.Detail == "" {
@@ -350,6 +395,9 @@ func FuzzReplyRules(f *testing.F) {
 		}
 		if !utf8.ValidString(reply) {
 			t.Fatalf("%q isn't valid UTF-8", reply)
+		}
+		if run := Copied(reply, voice); run != "" {
+			t.Fatalf("%q copies %q from the voice notes", reply, run)
 		}
 		for _, r := range reply {
 			if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) || r == 0x200B || r == 0xFEFF {

@@ -21,7 +21,15 @@ const (
 	RuleHashtag   = "hashtag"
 	RuleMention   = "mention"
 	RulePlainText = "plain-text"
+	RuleCopied    = "copied"
 )
+
+// CopyRun is how many words in a row a reply may share with the pundit's own
+// prompt before it counts as copied. Small models given little to go on lift the
+// persona's example lines whole, facts and all, so a reply about a score change
+// ends up announcing a build pipeline. Four words in a row can be an ordinary
+// phrase. Five is a lifted line.
+const CopyRun = 5
 
 // Violation is one reply rule a reply broke. Detail is written as an instruction,
 // so the app can hand it straight back to the model on its one retry.
@@ -147,7 +155,55 @@ func CheckReply(text string, p Pundit, limits []Limits) (string, []Violation) {
 	if bad := unplain(reply); bad != "" {
 		vs = append(vs, Violation{RulePlainText, fmt.Sprintf("The reply has %s in it. Write plain text only.", bad)})
 	}
+	if run := Copied(body, p.Prompt); run != "" {
+		vs = append(vs, Violation{RuleCopied, fmt.Sprintf("The reply copies %q from your voice notes. Those are about style only. Write about these commits in your own words, and only mention what's in the brief, the commits or the files.", run)})
+	}
 	return reply, vs
+}
+
+// Copied returns the first run of CopyRun or more words the reply shares with the
+// pundit's prompt, or "" if there's none. Words are compared ignoring case and
+// punctuation, so "Nobody asked for a build pipeline!" matches however it's
+// punctuated. The run is returned as the reply wrote it.
+func Copied(reply, prompt string) string {
+	rw, pw := words(reply), words(prompt)
+	if len(rw) < CopyRun || len(pw) < CopyRun {
+		return ""
+	}
+	whole := " " + joinFolded(pw) + " "
+	seen := make(map[string]bool, len(pw))
+	for i := 0; i+CopyRun <= len(pw); i++ {
+		seen[joinFolded(pw[i:i+CopyRun])] = true
+	}
+	for i := 0; i+CopyRun <= len(rw); i++ {
+		if !seen[joinFolded(rw[i:i+CopyRun])] {
+			continue
+		}
+		// Grow the run while it keeps matching, so the model is told the whole line.
+		end := i + CopyRun
+		for end < len(rw) && strings.Contains(whole, " "+joinFolded(rw[i:end+1])+" ") {
+			end++
+		}
+		return strings.Join(rw[i:end], " ")
+	}
+	return ""
+}
+
+// words splits s into words: runs of letters, digits and apostrophes. Curly
+// apostrophes count, so "They’ve" and "They've" are the same word.
+func words(s string) []string {
+	return strings.FieldsFunc(s, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '\'' && r != '’'
+	})
+}
+
+// joinFolded joins words lower cased, with curly apostrophes made straight.
+func joinFolded(ws []string) string {
+	out := make([]string, len(ws))
+	for i, w := range ws {
+		out[i] = strings.ToLower(strings.ReplaceAll(w, "’", "'"))
+	}
+	return strings.Join(out, " ")
 }
 
 // normalise trims the reply, collapses line breaks, strips one layer of wrapping

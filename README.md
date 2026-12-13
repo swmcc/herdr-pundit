@@ -415,6 +415,10 @@ the prompt:
   Thoughts. Counting is done the way each outlet does it.
 - **At most two emojis**, plus the pundit's icon.
 - **No wrapping quotes, no hashtags and no @-mentions.**
+- **No lifted lines.** A reply can't share five or more words in a row with the
+  pundit's own voice notes. Small models copy the persona's examples into a reply,
+  facts and all, so a reply about a score change ends up announcing a build
+  pipeline nobody wrote.
 - **A reply that breaks a rule gets one retry.** If that breaks one too, there's no
   draft.
 

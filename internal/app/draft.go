@@ -85,7 +85,7 @@ func (a *App) draft(ctx context.Context, sp Space, oneOff string) (Review, error
 	}
 
 	now := a.now()
-	d, err := a.Store.SaveDraft(ctx, store.Draft{
+	d, err := a.saveDraft(ctx, sp, store.Draft{
 		ThreadID: t.ID,
 		Entry: engine.Entry{
 			Kind:        engine.KindReply,
@@ -108,6 +108,16 @@ func (a *App) draft(ctx context.Context, sp Space, oneOff string) (Review, error
 		return Review{}, err
 	}
 	return a.review(t, d), nil
+}
+
+// saveDraft saves a draft on the Space's thread, unless the thread went while the
+// draft was being written.
+func (a *App) saveDraft(ctx context.Context, sp Space, d store.Draft) (store.Draft, error) {
+	d, err := a.Store.SaveDraft(ctx, sp.Dir, d)
+	if errors.Is(err, store.ErrThreadChanged) {
+		return store.Draft{}, fmt.Errorf("the draft wasn't kept: %w", ErrThreadGone)
+	}
+	return d, err
 }
 
 // Review is a draft as the popup shows it.
@@ -145,9 +155,19 @@ func (a *App) Drafts(ctx context.Context, sp Space) ([]Review, error) {
 	return out, nil
 }
 
+// shown is the live thread behind a draft you've already been shown. If there
+// isn't one now, it went in another popup since.
+func (a *App) shown(ctx context.Context, sp Space) (engine.Thread, error) {
+	t, err := a.Thread(ctx, sp)
+	if errors.Is(err, ErrNoThread) {
+		return engine.Thread{}, ErrThreadGone
+	}
+	return t, err
+}
+
 // find returns the live thread and one of its drafts.
 func (a *App) find(ctx context.Context, sp Space, id string) (engine.Thread, store.Draft, error) {
-	t, err := a.Thread(ctx, sp)
+	t, err := a.shown(ctx, sp)
 	if err != nil {
 		return engine.Thread{}, store.Draft{}, err
 	}
@@ -192,7 +212,7 @@ func (a *App) Edit(ctx context.Context, sp Space, id, text string) (Review, erro
 		return Review{}, err
 	}
 	d.Entry.Text = reply
-	if d, err = a.Store.SaveDraft(ctx, d); err != nil {
+	if d, err = a.saveDraft(ctx, sp, d); err != nil {
 		return Review{}, err
 	}
 	return a.review(t, d), nil
@@ -210,7 +230,7 @@ func (a *App) Override(ctx context.Context, sp Space, id, hash string, c engine.
 	}
 	d.Entry.Calls = calls
 	d.Score = scoreWith(t, calls).Line(a.now())
-	if d, err = a.Store.SaveDraft(ctx, d); err != nil {
+	if d, err = a.saveDraft(ctx, sp, d); err != nil {
 		return Review{}, err
 	}
 	return a.review(t, d), nil
@@ -229,7 +249,7 @@ func (a *App) Retry(ctx context.Context, sp Space, id string) (Review, error) {
 
 // Skip bins a draft. Its commits aren't called, so the next draft covers them.
 func (a *App) Skip(ctx context.Context, sp Space, id string) error {
-	t, err := a.Thread(ctx, sp)
+	t, err := a.shown(ctx, sp)
 	if err != nil {
 		return err
 	}
@@ -252,7 +272,8 @@ func (a *App) Approve(ctx context.Context, sp Space, id string) error {
 	}
 	_, err = a.Store.Update(ctx, sp.Dir, func(t *engine.Thread) error {
 		if !live(*t) {
-			return ErrNoThread
+			// It was live a moment ago, when the draft was found.
+			return fmt.Errorf("nothing was posted from here: %w", ErrThreadGone)
 		}
 		if t.ID != d.ThreadID || t.LastHead() != d.Batch.From {
 			return ErrStaleDraft
@@ -271,7 +292,7 @@ func (a *App) Approve(ctx context.Context, sp Space, id string) error {
 	if err := a.Store.DeleteDraft(ctx, d.ThreadID, d.ID); err != nil {
 		return err
 	}
-	return a.post(ctx, sp)
+	return a.post(ctx, sp, d.ThreadID)
 }
 
 // dropDrafts deletes a thread's waiting drafts, all but keep.

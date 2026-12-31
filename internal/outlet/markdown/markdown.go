@@ -41,6 +41,9 @@ const (
 // Markdown writes threads under one root directory.
 type Markdown struct {
 	root string
+	// checked, if set, runs in Remove between the check and the delete, so a test
+	// can swap a link in there.
+	checked func()
 }
 
 // New returns an outlet writing under root.
@@ -194,6 +197,9 @@ func (m *Markdown) File(r outlet.Ref) (string, error) {
 // discarded. It only ever deletes a regular file that is still inside the root
 // once every symlink is resolved, so a link can't send it anywhere else. A file
 // that's already gone is fine.
+//
+// The check and the delete go through an os.Root, which won't follow a link out of
+// the root, so swapping a link in between them doesn't work either.
 func (m *Markdown) Remove(ctx context.Context, r outlet.Ref) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -202,7 +208,35 @@ func (m *Markdown) Remove(ctx context.Context, r outlet.Ref) error {
 	if err != nil {
 		return err
 	}
-	info, err := os.Lstat(path)
+	resolved, err := filepath.EvalSymlinks(m.root)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("deleting %s: resolving %s: %w", path, m.root, err)
+	}
+	dir, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("deleting %s: %w", path, err)
+	}
+	target := filepath.Join(dir, filepath.Base(path))
+	if !inside(resolved, target) {
+		return fmt.Errorf("deleting %s: it resolves to somewhere outside %s, so it's left alone", path, m.root)
+	}
+	rel, err := filepath.Rel(resolved, target)
+	if err != nil {
+		return fmt.Errorf("deleting %s: %w", path, err)
+	}
+
+	root, err := os.OpenRoot(resolved)
+	if err != nil {
+		return fmt.Errorf("deleting %s: %w", path, err)
+	}
+	defer root.Close()
+	info, err := root.Lstat(rel)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -212,18 +246,10 @@ func (m *Markdown) Remove(ctx context.Context, r outlet.Ref) error {
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("deleting %s: it isn't a plain file, so it's left alone", path)
 	}
-	root, err := filepath.EvalSymlinks(m.root)
-	if err != nil {
-		return fmt.Errorf("deleting %s: resolving %s: %w", path, m.root, err)
+	if m.checked != nil {
+		m.checked()
 	}
-	dir, err := filepath.EvalSymlinks(filepath.Dir(path))
-	if err != nil {
-		return fmt.Errorf("deleting %s: %w", path, err)
-	}
-	if !inside(root, filepath.Join(dir, filepath.Base(path))) {
-		return fmt.Errorf("deleting %s: it resolves to somewhere outside %s, so it's left alone", path, m.root)
-	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := root.Remove(rel); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("deleting %s: %w", path, err)
 	}
 	return nil

@@ -55,6 +55,17 @@ func fixtureThread() engine.Thread {
 	}
 }
 
+// liveThread saves a live thread called id for a directory of its own, and
+// returns the directory.
+func liveThread(t *testing.T, s *Store, id string) string {
+	t.Helper()
+	repo := "/Users/swm/Code/" + id
+	if err := s.Save(context.Background(), engine.Thread{ID: id, Repo: repo}); err != nil {
+		t.Fatal(err)
+	}
+	return repo
+}
+
 func fixtureDraft() Draft {
 	return Draft{
 		ID:       "d1e2f3",
@@ -374,8 +385,9 @@ func TestDrafts(t *testing.T) {
 		t.Fatalf("Drafts before any: %v, %v", ds, err)
 	}
 
+	repo := liveThread(t, s, "t-0001")
 	later := fixtureDraft()
-	saved, err := s.SaveDraft(ctx, later)
+	saved, err := s.SaveDraft(ctx, repo, later)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,14 +395,14 @@ func TestDrafts(t *testing.T) {
 	earlier.ID = ""
 	earlier.Created = t0
 	earlier.Attempts = 1
-	earlier, err = s.SaveDraft(ctx, earlier)
+	earlier, err = s.SaveDraft(ctx, repo, earlier)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if earlier.ID == "" {
 		t.Fatal("SaveDraft didn't fill in the ID")
 	}
-	if _, err := s.SaveDraft(ctx, Draft{ThreadID: "t-0002", ID: "elsewhere", Created: t0}); err != nil {
+	if _, err := s.SaveDraft(ctx, liveThread(t, s, "t-0002"), Draft{ThreadID: "t-0002", ID: "elsewhere", Created: t0}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -422,15 +434,16 @@ func TestDrafts(t *testing.T) {
 func TestDraftIDsArePlainNames(t *testing.T) {
 	ctx := context.Background()
 	s, _ := openStore(t)
+	repo := liveThread(t, s, "t")
 	for _, id := range []string{"../escape", "a/b", ".hidden", strings.Repeat("x", 65)} {
-		if _, err := s.SaveDraft(ctx, Draft{ID: id, ThreadID: "t"}); err == nil {
+		if _, err := s.SaveDraft(ctx, repo, Draft{ID: id, ThreadID: "t"}); err == nil {
 			t.Errorf("SaveDraft accepted ID %q", id)
 		}
 		if err := s.DeleteDraft(ctx, "t", id); err == nil {
 			t.Errorf("DeleteDraft accepted ID %q", id)
 		}
 	}
-	if _, err := s.SaveDraft(ctx, Draft{ID: "ok"}); err == nil {
+	if _, err := s.SaveDraft(ctx, repo, Draft{ID: "ok"}); err == nil {
 		t.Error("SaveDraft accepted a draft with no thread")
 	}
 }
@@ -471,15 +484,16 @@ func TestDeleteThread(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s, _ := openStore(t)
 			th := fixtureThread()
+			th.Ended = false
 			if tt.save {
 				if err := s.Save(ctx, th); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := s.SaveDraft(ctx, fixtureDraft()); err != nil {
+				if _, err := s.SaveDraft(ctx, th.Repo, fixtureDraft()); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if _, err := s.SaveDraft(ctx, Draft{ThreadID: "t-0002", ID: "elsewhere", Created: t0}); err != nil {
+			if _, err := s.SaveDraft(ctx, liveThread(t, s, "t-0002"), Draft{ThreadID: "t-0002", ID: "elsewhere", Created: t0}); err != nil {
 				t.Fatal(err)
 			}
 
@@ -545,6 +559,165 @@ func TestDeleteThreadWaitsForUpdate(t *testing.T) {
 	wg.Wait()
 	if _, found, err := s.Load(ctx, th.Repo); err != nil || found {
 		t.Errorf("after delete: found %v, err %v", found, err)
+	}
+}
+
+// TestSaveDraftNeedsItsThread saves a draft after its thread went. Nothing may be
+// left behind, not even a folder.
+func TestSaveDraftNeedsItsThread(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name string
+		// gone is what happened to the thread while the draft was being written.
+		gone func(s *Store, repo string) error
+	}{
+		{name: "the thread was discarded", gone: func(s *Store, repo string) error {
+			return s.DeleteThread(ctx, repo, "t-0001")
+		}},
+		{name: "the thread ended", gone: func(s *Store, repo string) error {
+			return s.Save(ctx, engine.Thread{ID: "t-0001", Repo: repo, Ended: true})
+		}},
+		{name: "another thread started since", gone: func(s *Store, repo string) error {
+			return s.Save(ctx, engine.Thread{ID: "t-0009", Repo: repo})
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, root := openStore(t)
+			repo := liveThread(t, s, "t-0001")
+			if err := tt.gone(s, repo); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.SaveDraft(ctx, repo, fixtureDraft()); !errors.Is(err, ErrThreadChanged) {
+				t.Errorf("err = %v, want ErrThreadChanged", err)
+			}
+			wantNoDraftFolders(t, root)
+		})
+	}
+}
+
+// TestDeletingDraftsLeavesNothing races saves, reads and deletes against a
+// thread's drafts going for good. Whichever lands last, no folder or lock is left.
+func TestDeletingDraftsLeavesNothing(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name   string
+		remove func(s *Store, repo string) error
+	}{
+		{name: "discard", remove: func(s *Store, repo string) error { return s.DeleteThread(ctx, repo, "t-0001") }},
+		{name: "end", remove: func(s *Store, repo string) error {
+			if err := s.Save(ctx, engine.Thread{ID: "t-0001", Repo: repo, Ended: true}); err != nil {
+				return err
+			}
+			return s.DeleteDrafts(ctx, repo, "t-0001")
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for range 10 {
+				s, root := openStore(t)
+				repo := liveThread(t, s, "t-0001")
+				if _, err := s.SaveDraft(ctx, repo, fixtureDraft()); err != nil {
+					t.Fatal(err)
+				}
+				var wg sync.WaitGroup
+				for i := range 4 {
+					wg.Go(func() {
+						d := fixtureDraft()
+						d.ID = fmt.Sprintf("racer-%d", i)
+						if _, err := s.SaveDraft(ctx, repo, d); err != nil && !errors.Is(err, ErrThreadChanged) {
+							t.Errorf("saving: %v", err)
+						}
+						if _, err := s.Drafts(ctx, "t-0001"); err != nil {
+							t.Errorf("listing: %v", err)
+						}
+						if err := s.DeleteDraft(ctx, "t-0001", d.ID); err != nil {
+							t.Errorf("deleting: %v", err)
+						}
+					})
+				}
+				if err := tt.remove(s, repo); err != nil {
+					t.Error(err)
+				}
+				wg.Wait()
+				wantNoDraftFolders(t, root)
+			}
+		})
+	}
+}
+
+// TestDeleteDraftsWithoutTheLockFile deletes from a folder whose lock file has
+// gone, after a crash or by hand.
+func TestDeleteDraftsWithoutTheLockFile(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name  string
+		draft bool
+	}{
+		{name: "only the empty folder is left"},
+		{name: "a draft is still in it", draft: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, root := openStore(t)
+			repo := liveThread(t, s, "t-0001")
+			d, err := s.SaveDraft(ctx, repo, fixtureDraft())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tt.draft {
+				if err := s.DeleteDraft(ctx, "t-0001", d.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Remove(filepath.Join(s.draftDir("t-0001"), ".lock")); err != nil {
+				t.Fatal(err)
+			}
+			if err := s.DeleteDrafts(ctx, repo, "t-0001"); err != nil {
+				t.Fatal(err)
+			}
+			wantNoDraftFolders(t, root)
+		})
+	}
+}
+
+// TestLockOnADeletedFile deletes a lock file while something waits for it. The
+// waiter must not end up holding a lock nobody else can see.
+func TestLockOnADeletedFile(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), ".lock")
+	held, err := lock(ctx, path, exclusive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make(chan error, 1)
+	go func() {
+		l, err := lockExisting(ctx, path, shared)
+		if err == nil {
+			l.unlock()
+		}
+		got <- err
+	}()
+	// Long enough for the waiter to open the file. If it's late it finds no file,
+	// which is the same answer, so this can't fail by being slow.
+	time.Sleep(20 * lockPoll)
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	held.unlock()
+	if err := <-got; !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("err = %v, want ErrNotExist", err)
+	}
+}
+
+func wantNoDraftFolders(t *testing.T, root string) {
+	t.Helper()
+	left, err := os.ReadDir(filepath.Join(root, "drafts"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(left) != 0 {
+		t.Errorf("left behind in drafts: %v", left)
 	}
 }
 

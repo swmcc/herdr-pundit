@@ -643,6 +643,96 @@ func TestDraftsPopup(t *testing.T) {
 	shows(t, m, "Skipped.", "No drafts waiting.")
 }
 
+// TestEscTooLate presses Esc after an end or a discard has gone through but before
+// the popup has heard, then presses the key again. The popup says it went through.
+func TestEscTooLate(t *testing.T) {
+	tests := []struct {
+		name string
+		// first gets to the question, if there is one, and key does it.
+		first, key string
+		want       string
+	}{
+		{name: "end", key: "e", want: "Ended. Final score:"},
+		{name: "discard", first: "x", key: "y", want: "Discarded."},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.start(t)
+			m := f.popup(t, Start)
+			if tt.first != "" {
+				press(m, tt.first)
+			}
+			_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(tt.key)})
+			results := finish(cmd)
+			if f.live(t) {
+				t.Fatal("the thread is still live")
+			}
+
+			press(m, "esc")
+			shows(t, m, "Stopping, if it isn't too late")
+			press(m, tt.key)
+			for _, msg := range results {
+				_, next := m.Update(msg)
+				drive(m, next)
+			}
+			shows(t, m, tt.want, "[n] start a new thread")
+			if v := m.View(); strings.Contains(v, "no thread yet") {
+				t.Errorf("the popup says there was no thread:\n%s", v)
+			}
+		})
+	}
+}
+
+// TestEscInTime presses Esc while a discard is still waiting for a post to finish.
+// Nothing goes, and the popup says it was cancelled and shows the thread.
+func TestEscInTime(t *testing.T) {
+	f := newFixture(t)
+	f.start(t)
+	release, err := f.app.Store.PostLock(context.Background(), f.space.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	m := f.popup(t, Start)
+	press(m, "x")
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("y")})
+	done := make(chan []tea.Msg, 1)
+	go func() { done <- finish(cmd) }()
+	press(m, "esc")
+	select {
+	case msgs := <-done:
+		for _, msg := range msgs {
+			_, next := m.Update(msg)
+			drive(m, next)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Esc didn't stop the discard")
+	}
+	shows(t, m, "Cancelled", "On the record:")
+	if !f.live(t) {
+		t.Error("the thread went anyway")
+	}
+}
+
+// finish runs a command's work and returns the results without giving them to the
+// popup.
+func finish(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	msg := cmd()
+	batch, ok := msg.(tea.BatchMsg)
+	if !ok {
+		return []tea.Msg{msg}
+	}
+	var out []tea.Msg
+	for _, c := range batch {
+		out = append(out, finish(c)...)
+	}
+	return out
+}
+
 func TestEscCancelsTheModel(t *testing.T) {
 	f := newFixture(t)
 	f.start(t)

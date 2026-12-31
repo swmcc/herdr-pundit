@@ -127,9 +127,12 @@ type Model struct {
 
 	// busy says what's running. cancel stops it. op counts the work started, so
 	// the result of work that was cancelled is never mistaken for the latest.
-	op      int
-	busy    string
-	cancel  context.CancelFunc
+	op     int
+	busy   string
+	cancel context.CancelFunc
+	// settle is set while work that changes the thread for good is running. Esc
+	// still cancels it, but the popup waits to hear whether it went through.
+	settle  bool
 	spin    int
 	started time.Time
 	// tick makes the spinner turn. Tests leave it nil.
@@ -281,7 +284,16 @@ func (m *Model) idle() {
 	if m.cancel != nil {
 		m.cancel()
 	}
-	m.busy, m.cancel = "", nil
+	m.busy, m.cancel, m.settle = "", nil, false
+}
+
+// runSettled is run for ending or discarding a thread, which may already have
+// happened by the time you press Esc. No other key does anything until the result
+// is in, so the popup always says what became of the thread.
+func (m *Model) runSettled(label string, work func(ctx context.Context) tea.Msg) tea.Cmd {
+	cmd := m.run(label, work)
+	m.settle = true
+	return cmd
 }
 
 // Update handles keys and the results of work.
@@ -441,7 +453,12 @@ func (m *Model) key(k tea.KeyMsg) tea.Cmd {
 		return tea.Quit
 	}
 	if m.busy != "" {
-		if k.Type == tea.KeyEsc {
+		switch {
+		case k.Type != tea.KeyEsc:
+		case m.settle:
+			m.cancel()
+			m.busy = "Stopping, if it isn't too late"
+		default:
 			m.idle()
 			m.err = errors.New("cancelled")
 		}
@@ -762,7 +779,7 @@ func (m *Model) previewKey(k tea.KeyMsg) tea.Cmd {
 		m.scroll = m.maxScroll()
 	case "e":
 		a, sp, now := m.app, m.space, m.now
-		return m.run("Ending the thread", func(ctx context.Context) tea.Msg {
+		return m.runSettled("Ending the thread", func(ctx context.Context) tea.Msg {
 			t, err := a.End(ctx, sp)
 			if err != nil {
 				return clearedMsg{err: err}
@@ -784,7 +801,7 @@ func (m *Model) previewKey(k tea.KeyMsg) tea.Cmd {
 func (m *Model) discardKey(k tea.KeyMsg) tea.Cmd {
 	a, sp, id := m.app, m.space, m.preview.Thread.ID
 	discard := func(deleteFile bool) tea.Cmd {
-		return m.run("Discarding the thread", func(ctx context.Context) tea.Msg {
+		return m.runSettled("Discarding the thread", func(ctx context.Context) tea.Msg {
 			d, err := a.Discard(ctx, sp, id, deleteFile)
 			if err != nil {
 				return clearedMsg{err: err}

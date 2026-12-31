@@ -105,6 +105,10 @@ The score is deliberately crude. It counts commits, not lines, because a one-lin
 commit can be the whole point and a thousand-line one can be a rename. It's a prompt
 to look, not a metric to manage.
 
+That means it depends on how your agents commit. One agent makes one commit and
+another makes twenty for the same work, and the scores are nothing alike. So the
+draft popup says so under the score, with the size of the new work beside it.
+
 ### 4. Always against the brief, never just the last checkpoint
 
 Checkpoints are where drift hides. Each one looks reasonable next to the one before:

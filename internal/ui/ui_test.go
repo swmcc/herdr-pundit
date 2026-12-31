@@ -112,6 +112,7 @@ func (g *git) Since(ctx context.Context, dir, from string) (engine.Batch, error)
 	for _, c := range g.commits {
 		if seen {
 			b.Commits = append(b.Commits, c)
+			b.Stat = append(b.Stat, engine.FileStat{Path: c.Hash + ".css", Added: 60, Deleted: 4})
 		}
 		seen = seen || c.Hash == from
 	}
@@ -467,6 +468,77 @@ func TestSayAndReview(t *testing.T) {
 	if got := f.thoughts.posted(); len(got) != 2 || !strings.HasPrefix(got[1], "🎙️ Two commits") {
 		t.Errorf("thoughts got %q", got)
 	}
+}
+
+// TestReviewSaysWhatTheScoreIs checks the draft says the score is only a count
+// of commits, with the size of the new work beside it.
+func TestReviewSaysWhatTheScoreIs(t *testing.T) {
+	const note = "It counts commits, so one big commit or twenty small ones score differently."
+	f := newFixture(t)
+	f.start(t)
+	f.model.script = []string{"Added a build pipeline and bumped deps.", judged}
+	m := f.popup(t, Say)
+	press(m, "enter")
+	shows(t, m, "BRIEF 0-1 DRIFT (1 support) · 25'   new work: 2 files, +120 -8", note)
+
+	// The drafts popup shows the same draft, and it still says so.
+	m = f.popup(t, Drafts)
+	press(m, "enter")
+	shows(t, m, "new work: 2 files, +120 -8", note)
+}
+
+func TestStatSize(t *testing.T) {
+	tests := []struct {
+		name string
+		stat []engine.FileStat
+		want string
+	}{
+		{name: "nothing changed says nothing", want: ""},
+		{name: "one file", stat: []engine.FileStat{{Path: "a", Added: 3, Deleted: 1}}, want: "1 file, +3 -1"},
+		{name: "files add up", stat: []engine.FileStat{{Path: "a", Added: 3, Deleted: 1}, {Path: "b", Added: 10}}, want: "2 files, +13 -1"},
+		{name: "a binary file has no lines but counts as a file", stat: []engine.FileStat{{Path: "a", Added: 3}, {Path: "b.png", Binary: true}}, want: "2 files, +3 -0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := statSize(tt.stat); got != tt.want {
+				t.Errorf("statSize = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestReviewFitsThePopup draws a full draft at the size in the manifest: more
+// commits than are shown at once, a one-off instruction, a description as long as
+// is kept and a reply as long as Thoughts takes.
+func TestReviewFitsThePopup(t *testing.T) {
+	size := tea.WindowSizeMsg{Width: 90, Height: 28}
+	f := newFixture(t)
+	f.start(t)
+	var calls []string
+	for i := range 20 {
+		hash := fmt.Sprintf("b0b0b%02d", i)
+		f.git.commits = append(f.git.commits, engine.Commit{Hash: hash, Subject: strings.Repeat("a long subject ", 10)})
+		calls = append(calls, fmt.Sprintf(`{"commit":%q,"call":"drift"}`, hash))
+	}
+	f.model.script = []string{
+		strings.TrimSpace(strings.Repeat("described ", 60)),
+		fmt.Sprintf(`{"calls":[{"commit":"a41c9e2","call":"drift"},{"commit":"e9f20aa","call":"support"},%s],"reply":%q}`,
+			strings.Join(calls, ","), strings.TrimSpace(strings.Repeat("word ", 27))),
+	}
+	m := f.popup(t, Say)
+	m.Update(size)
+	typeText(m, "Be brutal")
+	press(m, "tab", "down", "enter")
+	shows(t, m, "[a] approve", "… 15 more", "Asked for this reply only: Be brutal")
+	press(m, "c", "down", "down", "down", "down", "down", "down", "down", "down")
+	v := m.View()
+	if n := lipgloss.Height(v); n > size.Height {
+		t.Errorf("the popup draws %d lines and has %d:\n%s", n, size.Height, v)
+	}
+	if w := lipgloss.Width(v); w > size.Width {
+		t.Errorf("the popup draws %d columns and has %d:\n%s", w, size.Width, v)
+	}
+	t.Logf("%d lines:\n%s", lipgloss.Height(v), v)
 }
 
 func TestReviewShowsTheOneOff(t *testing.T) {

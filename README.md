@@ -232,7 +232,8 @@ ollama pull llama3.1:8b
 4. The draft appears, with the score and the call for each new commit:
 
    ```
-   BRIEF 0-2 DRIFT · 25'
+   BRIEF 0-2 DRIFT · 25'   new work: 9 files, +412 -96
+   It counts commits, so one big commit or twenty small ones score differently.
      drift    a41c9e2  add vite build pipeline
      support  e9f20aa  bump deps
      drift    7be03d1  refactor layout partials
@@ -399,9 +400,12 @@ The short version, with the full reasoning in [docs/drift.md](docs/drift.md):
   ([ADR 0014](docs/adr/0014-no-draft-after-two-bad-answers.md)).
 - **You can overrule it.** Change any call in the draft before approving.
 - **It's a prompt to look, not a metric.** Split your commits to game it and the
-  sarcastic pundit will notice. The score also depends on how your agents commit:
-  one big commit and twenty small ones for the same work score very differently
-  ([#40](https://github.com/swmcc/herdr-pundit/issues/40)).
+  sarcastic pundit will notice.
+- **It depends on how your agents commit.** One big commit and twenty small ones for
+  the same work score very differently, so never compare scores between threads or
+  agents. The draft says so under the score, and shows how many files and lines the
+  new work changed beside it. The size is there to help you read the score. It
+  doesn't change it.
 - **Support is where drift could hide.** An unsure model can call drift support,
   and support counts for neither side. v0.1.x shows support in the score and makes
   every support call say which part of the brief it serves ([#35](https://github.com/swmcc/herdr-pundit/issues/35)) ([#36](https://github.com/swmcc/herdr-pundit/issues/36)).
@@ -661,7 +665,7 @@ in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
 - [ ] Merge and squash commits: call the commits inside, not the merge ([#37](https://github.com/swmcc/herdr-pundit/issues/37))
 - [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))
 - [ ] ADR: let the pundit read commit bodies, measured with the evals first ([#39](https://github.com/swmcc/herdr-pundit/issues/39))
-- [ ] Say plainly that the score depends on how agents commit ([#40](https://github.com/swmcc/herdr-pundit/issues/40))
+- [x] Say plainly that the score depends on how agents commit ([#40](https://github.com/swmcc/herdr-pundit/issues/40))
 - [ ] Small local models drop the commit hash from their calls ([#61](https://github.com/swmcc/herdr-pundit/issues/61))
 - [ ] Thoughts: one OAuth client per machine, and a way to revoke it ([#32](https://github.com/swmcc/herdr-pundit/issues/32))
 

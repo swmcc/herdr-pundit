@@ -1,9 +1,11 @@
 // Package gitlog reads what's been committed since the pundit last spoke: commit
 // subjects and the combined diff stat, and nothing else.
 //
-// It never reads a diff or a commit body. The pundit sees subjects and file names
-// only, because those were already written for other people to read. See
-// docs/adr/0007-subjects-and-stat-only.md.
+// It never reads a diff, and nothing it returns is from a commit body except the
+// subjects a squash lists. The pundit sees subjects and file names only, because
+// those were already written for other people to read. See
+// docs/adr/0007-subjects-and-stat-only.md and
+// docs/adr/0016-unpack-merges-and-squashes.md.
 package gitlog
 
 import (
@@ -61,9 +63,11 @@ func Head(ctx context.Context, dir string) (string, error) {
 // diff stat between them. from is exclusive. An empty from means everything since
 // the first commit.
 //
-// It follows first parents only. A merged branch shows up as its merge commit and
-// not as every commit on the branch, so its work isn't counted twice: once on the
-// branch and once in the merge. The stat is tree to tree, so it's the same either way.
+// A merge shows up as the commits it brought in and never as itself, so its work
+// isn't counted twice. A squash shows up as the commits it lists, or as itself if
+// it doesn't list any. A squash and the commits it was made from do both show up
+// if both are in the range, because nothing in git ties them together. If all that's new is a merge of commits from already has,
+// the batch is empty. The stat is tree to tree, so it's the same either way.
 func Since(ctx context.Context, dir, from string) (engine.Batch, error) {
 	head, err := Head(ctx, dir)
 	if err != nil {
@@ -94,6 +98,18 @@ func Since(ctx context.Context, dir, from string) (engine.Batch, error) {
 		return engine.Batch{}, err
 	}
 	return batch, nil
+}
+
+// Root returns the full hash of the first commit on HEAD's first parent line.
+func Root(ctx context.Context, dir string) (string, error) {
+	if _, err := Head(ctx, dir); err != nil {
+		return "", err
+	}
+	out, err := git(ctx, dir, "rev-list", "--first-parent", "--max-parents=0", "HEAD")
+	if err != nil {
+		return "", fmt.Errorf("finding the first commit in %s: %w", dir, err)
+	}
+	return strings.TrimSpace(string(out)), nil
 }
 
 func checkRepo(ctx context.Context, dir string) error {
@@ -133,29 +149,39 @@ func checkReachable(ctx context.Context, dir, from, head string) error {
 	}
 }
 
-// commits lists the commits in rangeArg, oldest first. Fields and records are NUL
-// separated so no subject can break the parsing.
+// commits lists the commits in rangeArg, oldest first and a branch at a time,
+// with merges left out and squashes unpacked. Fields and records are NUL separated
+// so no subject or body can break the parsing.
+//
+// The commits out of a squash aren't in the history, so they have no hash of their
+// own there. Each gets the squash's with its place in the list, like a41c9e2.1,
+// because every commit in a batch needs a different one.
 func commits(ctx context.Context, dir, rangeArg string) ([]engine.Commit, error) {
-	out, err := git(ctx, dir, "log", "--first-parent", "--reverse", "-z",
-		"--format=%h%x00%s%x00%ct", "--end-of-options", rangeArg)
+	out, err := git(ctx, dir, "log", "--no-merges", "--topo-order", "--reverse", "-z",
+		"--format=%h%x00%s%x00%b%x00%ct", "--end-of-options", rangeArg)
 	if err != nil {
 		return nil, fmt.Errorf("listing commits %s in %s: %w", rangeArg, dir, err)
 	}
 	fields := splitNUL(out)
-	if len(fields)%3 != 0 {
+	if len(fields)%4 != 0 {
 		return nil, fmt.Errorf("listing commits %s in %s: unexpected git log output", rangeArg, dir)
 	}
-	list := make([]engine.Commit, 0, len(fields)/3)
-	for i := 0; i < len(fields); i += 3 {
-		secs, err := strconv.ParseInt(fields[i+2], 10, 64)
+	list := make([]engine.Commit, 0, len(fields)/4)
+	for i := 0; i < len(fields); i += 4 {
+		hash, subject, body := fields[i], fields[i+1], fields[i+2]
+		secs, err := strconv.ParseInt(fields[i+3], 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("reading the commit time of %s: %w", fields[i], err)
+			return nil, fmt.Errorf("reading the commit time of %s: %w", hash, err)
 		}
-		list = append(list, engine.Commit{
-			Hash:    fields[i],
-			Subject: fields[i+1],
-			When:    time.Unix(secs, 0).UTC(),
-		})
+		when := time.Unix(secs, 0).UTC()
+		inside := squashed(subject, body)
+		if len(inside) == 0 {
+			list = append(list, engine.Commit{Hash: hash, Subject: subject, When: when})
+			continue
+		}
+		for n, s := range inside {
+			list = append(list, engine.Commit{Hash: fmt.Sprintf("%s.%d", hash, n+1), Subject: s, When: when})
+		}
 	}
 	return list, nil
 }

@@ -117,7 +117,7 @@ func devDraft(ctx context.Context, o devOptions, getenv func(string) string, std
 	}
 	since := o.since
 	if since == "" {
-		if since, err = rootCommit(ctx, repo); err != nil {
+		if since, err = gitlog.Root(ctx, repo); err != nil {
 			return err
 		}
 	}
@@ -171,18 +171,6 @@ func devDraft(ctx context.Context, o devOptions, getenv func(string) string, std
 	}
 	fmt.Fprintf(stdout, "Judged in %s. Nothing was posted.\n", plural(g.Attempts, "attempt", "attempts"))
 	return nil
-}
-
-// rootCommit is the repository's first commit on HEAD's first parent line.
-func rootCommit(ctx context.Context, repo string) (string, error) {
-	b, err := gitlog.Since(ctx, repo, "")
-	if err != nil {
-		return "", err
-	}
-	if len(b.Commits) == 0 {
-		return "", gitlog.ErrNoCommits
-	}
-	return b.Commits[0].Hash, nil
 }
 
 func short(hash string) string {

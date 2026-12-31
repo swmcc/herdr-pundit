@@ -1091,15 +1091,37 @@ func (m *Model) unsentNote() string {
 		plural(len(u), "post", "posts"), strings.Join(u[0].Outlets, " and "), map[bool]string{true: "It goes", false: "They go"}[len(u) == 1])))
 }
 
+// scoreNote sits under a draft's score, so nobody reads it as a measurement.
+const scoreNote = "It counts commits, so one big commit or twenty small ones score differently."
+
+// statSize is how much changed, in a few words, or "" if nothing did. It's shown
+// beside the score and never counted in it.
+func statSize(stat []engine.FileStat) string {
+	if len(stat) == 0 {
+		return ""
+	}
+	added, deleted := 0, 0
+	for _, f := range stat {
+		added += f.Added
+		deleted += f.Deleted
+	}
+	return fmt.Sprintf("%s, +%d -%d", plural(len(stat), "file", "files"), added, deleted)
+}
+
 // maxCallLines is how many calls fit on the review screen at once.
-const maxCallLines = 8
+const maxCallLines = 7
 
 func (m *Model) reviewView() string {
 	var b strings.Builder
 	r := m.review
 	d := r.Draft
 	b.WriteString(bold.Render(r.Score))
+	if size := statSize(d.Batch.Stat); size != "" {
+		// The score is for the whole brief and the size is for this draft.
+		b.WriteString(faint.Render("   new work: " + size))
+	}
 	b.WriteString("\n")
+	b.WriteString(m.wrap(faint.Render(scoreNote)) + "\n")
 	calls := d.Entry.Calls
 	from, to := 0, len(calls)
 	if to > maxCallLines {

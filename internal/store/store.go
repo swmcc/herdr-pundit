@@ -183,8 +183,9 @@ func (s *Store) Update(ctx context.Context, repo string, fn func(*engine.Thread)
 	return t, nil
 }
 
-// ErrThreadChanged means the thread saved for a Space isn't the one a delete
-// was asked for: it was discarded, or another one started, in another popup.
+// ErrThreadChanged means the thread saved for a Space isn't the live one a delete
+// or a draft was for: it ended, was discarded or another one started, in another
+// popup.
 var ErrThreadChanged = errors.New("the thread changed in another popup")
 
 // DeleteThread deletes the thread saved for repo and all its drafts, as if it
@@ -220,8 +221,24 @@ func (s *Store) DeleteThread(ctx context.Context, repo, id string) error {
 	return syncDir(filepath.Dir(s.threadPath(repo)))
 }
 
-// deleteDrafts removes every draft a thread has, holding the drafts' lock so a
-// draft being saved lands before or after, never half way.
+// DeleteDrafts removes every draft a thread has, and the folder they were in. It
+// holds the thread's lock, so a draft being saved lands before it and goes too, or
+// comes after and has to pass SaveDraft's check on the thread.
+func (s *Store) DeleteDrafts(ctx context.Context, repo, threadID string) error {
+	if repo == "" || threadID == "" {
+		return errors.New("deleting drafts: no Space directory or thread ID")
+	}
+	l, err := lock(ctx, s.threadLock(repo), exclusive)
+	if err != nil {
+		return fmt.Errorf("deleting the drafts for %s: %w", repo, err)
+	}
+	defer l.unlock()
+	return s.deleteDrafts(ctx, threadID)
+}
+
+// deleteDrafts is DeleteDrafts for a caller that holds the thread's lock. The
+// drafts' own lock file goes last but for the folder. Anyone waiting on it finds
+// it gone, and only a caller holding the thread's lock makes a new one.
 func (s *Store) deleteDrafts(ctx context.Context, threadID string) error {
 	dir := s.draftDir(threadID)
 	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
@@ -237,7 +254,6 @@ func (s *Store) deleteDrafts(ctx context.Context, threadID string) error {
 		return fmt.Errorf("deleting the drafts: %w", err)
 	}
 	for _, e := range entries {
-		// The lock file stays: another popup may be waiting on it.
 		if e.Name() == ".lock" {
 			continue
 		}
@@ -245,7 +261,12 @@ func (s *Store) deleteDrafts(ctx context.Context, threadID string) error {
 			return fmt.Errorf("deleting the drafts: %w", err)
 		}
 	}
-	return syncDir(dir)
+	for _, path := range []string{filepath.Join(dir, ".lock"), dir} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("deleting the drafts: %w", err)
+		}
+	}
+	return syncDir(filepath.Dir(dir))
 }
 
 // PostLock is held while a thread's entries are posted to its outlets, so two
@@ -271,10 +292,13 @@ func (s *Store) draftDir(threadID string) string {
 	return filepath.Join(s.root, "drafts", hex.EncodeToString(sum[:16]))
 }
 
-// SaveDraft writes a draft, filling in its ID if it's empty, and returns it.
-func (s *Store) SaveDraft(ctx context.Context, d Draft) (Draft, error) {
-	if d.ThreadID == "" {
-		return Draft{}, errors.New("saving a draft: no thread ID")
+// SaveDraft writes a draft for the live thread saved for repo, filling in its ID
+// if it's empty, and returns it. If that thread has ended or gone, or another one
+// has started, nothing is saved and the error is ErrThreadChanged. It holds the
+// thread's lock throughout, so the thread can't go between the check and the write.
+func (s *Store) SaveDraft(ctx context.Context, repo string, d Draft) (Draft, error) {
+	if repo == "" || d.ThreadID == "" {
+		return Draft{}, errors.New("saving a draft: no Space directory or thread ID")
 	}
 	if d.ID == "" {
 		id, err := newID()
@@ -286,6 +310,19 @@ func (s *Store) SaveDraft(ctx context.Context, d Draft) (Draft, error) {
 	if !safeID.MatchString(d.ID) {
 		return Draft{}, fmt.Errorf("saving a draft: %q is not a valid draft ID", d.ID)
 	}
+	tl, err := lock(ctx, s.threadLock(repo), shared)
+	if err != nil {
+		return Draft{}, fmt.Errorf("saving draft %s: %w", d.ID, err)
+	}
+	defer tl.unlock()
+	t, found, err := s.load(repo)
+	if err != nil {
+		return Draft{}, fmt.Errorf("saving draft %s: %w", d.ID, err)
+	}
+	if !found || t.ID != d.ThreadID || t.Ended {
+		return Draft{}, fmt.Errorf("saving draft %s: %w", d.ID, ErrThreadChanged)
+	}
+
 	dir := s.draftDir(d.ThreadID)
 	if err := os.MkdirAll(dir, dirPerm); err != nil {
 		return Draft{}, fmt.Errorf("saving draft %s: %w", d.ID, err)
@@ -309,10 +346,10 @@ func (s *Store) SaveDraft(ctx context.Context, d Draft) (Draft, error) {
 // Drafts returns a thread's drafts, oldest first.
 func (s *Store) Drafts(ctx context.Context, threadID string) ([]Draft, error) {
 	dir := s.draftDir(threadID)
-	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+	l, err := lockExisting(ctx, filepath.Join(dir, ".lock"), shared)
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	l, err := lock(ctx, filepath.Join(dir, ".lock"), shared)
 	if err != nil {
 		return nil, fmt.Errorf("listing drafts for thread %s: %w", threadID, err)
 	}
@@ -354,10 +391,10 @@ func (s *Store) DeleteDraft(ctx context.Context, threadID, id string) error {
 		return fmt.Errorf("deleting a draft: %q is not a valid draft ID", id)
 	}
 	dir := s.draftDir(threadID)
-	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+	l, err := lockExisting(ctx, filepath.Join(dir, ".lock"), exclusive)
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
-	l, err := lock(ctx, filepath.Join(dir, ".lock"), exclusive)
 	if err != nil {
 		return fmt.Errorf("deleting draft %s: %w", id, err)
 	}

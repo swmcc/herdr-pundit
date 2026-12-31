@@ -310,7 +310,7 @@ func TestDiscardRacesApprove(t *testing.T) {
 		if discardErr != nil {
 			t.Fatalf("run %d: discard: %v", i, discardErr)
 		}
-		if approveErr != nil && !errors.Is(approveErr, ErrNoThread) && !errors.Is(approveErr, ErrDraftGone) {
+		if approveErr != nil && !errors.Is(approveErr, ErrNoThread) && !errors.Is(approveErr, ErrDraftGone) && !errors.Is(approveErr, ErrThreadGone) {
 			t.Fatalf("run %d: approve: %v, want it to succeed or find the thread gone", i, approveErr)
 		}
 		if _, found, err := h.app.Store.Load(h.ctx, h.space.Dir); err != nil || found {

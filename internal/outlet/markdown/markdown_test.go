@@ -308,6 +308,42 @@ func TestRemove(t *testing.T) {
 	}
 }
 
+// TestRemoveWhenALinkIsSwappedIn swaps the thread's folder for a link to somewhere
+// else once Remove has checked it. The file at the other end has the same name and
+// must not go.
+func TestRemoveWhenALinkIsSwappedIn(t *testing.T) {
+	root, elsewhere := t.TempDir(), t.TempDir()
+	dir, outside := filepath.Join(root, "swm-cc"), filepath.Join(elsewhere, "a.md")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{outside, filepath.Join(dir, "a.md")} {
+		if err := os.WriteFile(path, []byte("# a\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := New(root)
+	swapped := false
+	m.checked = func() {
+		swapped = true
+		if err := os.Rename(dir, filepath.Join(root, "aside")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(elsewhere, dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := m.Remove(context.Background(), ref(filepath.Join(dir, "a.md"), 1)); err == nil {
+		t.Error("Remove followed a link out of the root")
+	}
+	if !swapped {
+		t.Fatal("the link was never swapped in")
+	}
+	if _, err := os.Lstat(outside); err != nil {
+		t.Errorf("the file outside the root went: %v", err)
+	}
+}
+
 func TestTextStaysPlain(t *testing.T) {
 	tests := []struct {
 		name, in, want string

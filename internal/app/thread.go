@@ -127,7 +127,7 @@ func (a *App) Start(ctx context.Context, sp Space, req StartRequest) (engine.Thr
 	if err != nil {
 		return engine.Thread{}, err
 	}
-	return t, a.post(ctx, sp)
+	return t, a.post(ctx, sp, t.ID)
 }
 
 // Verdict is the pundit's view of a checkpoint. Known is false when the model
@@ -191,7 +191,7 @@ func (a *App) PostCheckpoint(ctx context.Context, sp Space, text string, v Verdi
 	if err != nil {
 		return err
 	}
-	_, err = a.Store.Update(ctx, sp.Dir, func(t *engine.Thread) error {
+	t, err = a.Store.Update(ctx, sp.Dir, func(t *engine.Thread) error {
 		if !live(*t) {
 			return ErrNoThread
 		}
@@ -205,7 +205,7 @@ func (a *App) PostCheckpoint(ctx context.Context, sp Space, text string, v Verdi
 	if err != nil {
 		return err
 	}
-	return a.post(ctx, sp)
+	return a.post(ctx, sp, t.ID)
 }
 
 // Rebrief replaces the brief on the record, posted as 🔄 and your words. The
@@ -238,10 +238,12 @@ func (a *App) Rebrief(ctx context.Context, sp Space, text string) error {
 		return err
 	}
 	// The new brief is saved, so it's posted even if the old drafts couldn't go.
-	return errors.Join(a.dropDrafts(ctx, t.ID, ""), a.post(ctx, sp))
+	return errors.Join(a.dropDrafts(ctx, t.ID, ""), a.post(ctx, sp, t.ID))
 }
 
 // End ends the Space's thread. Nothing is posted, and its waiting drafts go.
+// Cancelling ctx stops it before the thread ends or not at all, so an error that
+// says it was cancelled means the thread is still live.
 func (a *App) End(ctx context.Context, sp Space) (engine.Thread, error) {
 	t, err := a.Store.Update(ctx, sp.Dir, func(t *engine.Thread) error {
 		if !live(*t) {
@@ -253,7 +255,12 @@ func (a *App) End(ctx context.Context, sp Space) (engine.Thread, error) {
 	if err != nil {
 		return engine.Thread{}, err
 	}
-	return t, a.dropDrafts(ctx, t.ID, "")
+	tidy, done := context.WithTimeout(context.WithoutCancel(ctx), bookkeeping)
+	defer done()
+	if err := a.Store.DeleteDrafts(tidy, sp.Dir, t.ID); err != nil {
+		return t, fmt.Errorf("the thread ended, but its drafts weren't deleted: %w", err)
+	}
+	return t, nil
 }
 
 // Reanchor carries on from HEAD after the history was rewritten under the

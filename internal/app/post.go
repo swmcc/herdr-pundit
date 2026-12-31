@@ -84,7 +84,7 @@ func Unsent(t engine.Thread) []Unposted {
 // PostUnsent posts whatever the thread has that didn't reach an outlet before.
 // Everything it sends was approved already, when it was first posted.
 func (a *App) PostUnsent(ctx context.Context, sp Space) error {
-	return a.post(ctx, sp)
+	return a.post(ctx, sp, "")
 }
 
 // post sends every entry to every outlet that doesn't have it yet, in order,
@@ -93,11 +93,15 @@ func (a *App) PostUnsent(ctx context.Context, sp Space) error {
 // its entries never arrive out of order. It holds the post lock throughout, so
 // two popups can't both send the same entry.
 //
+// id is the thread the caller has just saved to. If that thread has gone by the
+// time the lock is free, nothing is sent and the error is ErrThreadGone. An empty
+// id posts for whatever thread the Space has.
+//
 // Cancelling ctx stops the next send, never the bookkeeping: once an outlet has
 // taken a post its ref is always recorded, or posting again would send it twice.
 // So the lock, the load and the record run on a context that isn't cancelled,
 // with a timeout of its own.
-func (a *App) post(ctx context.Context, sp Space) error {
+func (a *App) post(ctx context.Context, sp Space, id string) error {
 	book, done := context.WithTimeout(context.WithoutCancel(ctx), bookkeeping)
 	defer done()
 	release, err := a.Store.PostLock(book, sp.Dir)
@@ -109,6 +113,9 @@ func (a *App) post(ctx context.Context, sp Space) error {
 	t, found, err := a.Store.Load(book, sp.Dir)
 	if err != nil {
 		return err
+	}
+	if id != "" && (!found || t.ID != id) {
+		return fmt.Errorf("nothing was posted from here: %w", ErrThreadGone)
 	}
 	if !found || t.ID == "" || len(t.Entries) == 0 {
 		return ErrNoThread
@@ -164,8 +171,8 @@ func (a *App) post(ctx context.Context, sp Space) error {
 	return nil
 }
 
-// bookkeeping bounds the lock, load and record around posting, which ignore
-// cancelling.
+// bookkeeping bounds the work that ignores cancelling: the lock, load and record
+// around posting, and the tidying up after a thread ends.
 const bookkeeping = 30 * time.Second
 
 // record saves where entry i landed on an outlet.

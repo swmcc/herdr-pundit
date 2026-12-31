@@ -36,7 +36,9 @@ func (l Limits) Unlimited() bool { return l.Max <= 0 }
 
 // Commit is one commit the pundit is told about. It never sees the diff.
 type Commit struct {
-	// Hash is the abbreviated hash, as git log %h prints it.
+	// Hash is the abbreviated hash, as git log %h prints it. A commit listed in a
+	// squash has the squash's and its place in the list, like a41c9e2.1, which
+	// means nothing to git.
 	Hash    string
 	Subject string
 	When    time.Time

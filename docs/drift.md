@@ -154,9 +154,9 @@ on the record, before the work.
   for support, which counts for neither side, so the score undercounts drift in
   exactly the cases that matter. v0.1.x shows support in the score and makes each
   support call name the part of the brief it serves ([#35](https://github.com/swmcc/herdr-pundit/issues/35)) ([#36](https://github.com/swmcc/herdr-pundit/issues/36)).
-- **Merges hide commits.** gitlog follows first parent, so in a pull request
-  workflow a merged branch is one commit called "Merge pull request …", and a squash
-  merge collapses the same way. Rebase merges are fine. Fixing this is ([#37](https://github.com/swmcc/herdr-pundit/issues/37)).
+- **Some squashes hide commits.** A merge is called by the commits it brought in, and
+  a squash by the commits its body lists. A squash that doesn't list them is one
+  commit called by its pull request title ([ADR 0016](adr/0016-unpack-merges-and-squashes.md)).
 - **The score depends on how agents commit.** One commit or twenty for the same work
   gives very different scores. It's a prompt to look, never a measurement ([#40](https://github.com/swmcc/herdr-pundit/issues/40)).
 - **The input is thin on purpose.** Subjects and file names keep it private but cap

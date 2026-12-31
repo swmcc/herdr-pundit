@@ -313,6 +313,13 @@ It never sees pane output, terminal scrollback, full diffs or your prompts to th
 agent. Commit subjects and file names are already written for other people to read.
 Your terminal isn't.
 
+A merge is shown as the commits it brought in, not as the merge. A squash is shown
+as the commits its body lists, when GitHub or `git merge --squash` wrote the list,
+with hashes like `a41c9e2.1`. Otherwise it's one commit with the pull request's
+title. Nothing else is taken from a body, with one catch: a description that opens
+with bullets laid out exactly like GitHub's list is read as one
+([ADR 0016](docs/adr/0016-unpack-merges-and-squashes.md)).
+
 If there's nothing new, or the model decides there's nothing worth saying, there's
 no draft. That's the pundit working properly.
 
@@ -662,7 +669,7 @@ in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
 - [x] Show support in the score, so it can't hide drift ([#35](https://github.com/swmcc/herdr-pundit/issues/35))
 - [x] A `codex-cli` backend, so Codex can judge and be evaluated ([#63](https://github.com/swmcc/herdr-pundit/issues/63))
 - [ ] A support call names the part of the brief it serves ([#36](https://github.com/swmcc/herdr-pundit/issues/36))
-- [ ] Merge and squash commits: call the commits inside, not the merge ([#37](https://github.com/swmcc/herdr-pundit/issues/37))
+- [x] Merge and squash commits: call the commits inside, not the merge ([#37](https://github.com/swmcc/herdr-pundit/issues/37))
 - [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))
 - [ ] ADR: let the pundit read commit bodies, measured with the evals first ([#39](https://github.com/swmcc/herdr-pundit/issues/39))
 - [x] Say plainly that the score depends on how agents commit ([#40](https://github.com/swmcc/herdr-pundit/issues/40))

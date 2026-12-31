@@ -74,9 +74,15 @@ func (r *repo) write(path, content string) {
 // commit stages everything and commits it, returning the full hash.
 func (r *repo) commit(subject string) string {
 	r.t.Helper()
+	return r.commitBody(subject, "A body the pundit must never see.")
+}
+
+// commitBody is commit with a body of your own.
+func (r *repo) commitBody(subject, body string) string {
+	r.t.Helper()
 	r.tick++
 	r.git("add", "-A")
-	r.git("commit", "--quiet", "--allow-empty", "-m", subject, "-m", "A body the pundit must never see.")
+	r.git("commit", "--quiet", "--allow-empty", "-m", subject, "-m", body)
 	return r.git("rev-parse", "HEAD")
 }
 
@@ -167,32 +173,6 @@ func TestSinceCases(t *testing.T) {
 				want := []engine.FileStat{{Path: "a.txt", Added: 1}}
 				if !reflect.DeepEqual(b.Stat, want) {
 					t.Errorf("stat = %#v, want %#v", b.Stat, want)
-				}
-			},
-		},
-		{
-			name: "a merged branch counts as its merge commit only",
-			build: func(r *repo) string {
-				r.write("a.txt", "a\n")
-				from := r.commit("start")
-				r.git("checkout", "--quiet", "-b", "feature")
-				r.write("b.txt", "b\n")
-				r.commit("feature one")
-				r.write("c.txt", "c\n")
-				r.commit("feature two")
-				r.git("checkout", "--quiet", "main")
-				r.write("d.txt", "d\n")
-				r.commit("on main")
-				r.tick++
-				r.git("merge", "--quiet", "--no-ff", "-m", "merge feature", "feature")
-				return from
-			},
-			check: func(t *testing.T, r *repo, b engine.Batch) {
-				if subjects(b) != "on main|merge feature" {
-					t.Errorf("subjects = %s", subjects(b))
-				}
-				if len(b.Stat) != 3 {
-					t.Errorf("want the stat for b, c and d once each, got %#v", b.Stat)
 				}
 			},
 		},

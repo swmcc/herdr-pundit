@@ -53,6 +53,14 @@ A popup is just a process in a pane. There's no way for it to hand a value back 
 the action that opened it: the action has already returned by the time the popup
 draws.
 
+## Outside herdr
+
+`pundit start` and the rest run in a terminal with none of these variables. The
+Space is then the top of the git repository you're in. If the plugin's state
+directory above exists, its state and config directories are used, so herdr and the
+terminal share threads. That relies on herdr's default paths, because nothing tells a
+terminal where else they might be.
+
 ## What that means for the design
 
 - **Popups do the work.** Each action opens a popup, and the popup reads the

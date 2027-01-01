@@ -126,6 +126,40 @@ func (s *Store) load(repo string) (engine.Thread, bool, error) {
 	return t, true, nil
 }
 
+// SameRepo is the directory a live thread was saved for that is the same place as
+// repo by another path, such as through a symlink, or "" if there isn't one.
+// Threads are keyed by the path as it was given, and a terminal and herdr can give
+// different ones.
+func (s *Store) SameRepo(ctx context.Context, repo string) (string, error) {
+	want, err := os.Stat(repo)
+	if err != nil {
+		return "", fmt.Errorf("looking for a thread on %s: %w", repo, err)
+	}
+	files, err := filepath.Glob(filepath.Join(s.root, "threads", "*.json"))
+	if err != nil {
+		return "", fmt.Errorf("looking for a thread on %s: %w", repo, err)
+	}
+	for _, f := range files {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		// Files are replaced whole, so this can't see half of one. One that can't be
+		// read is some other Space's problem.
+		data, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		t, err := decodeThread(data)
+		if err != nil || t.Ended || t.ID == "" || Key(t.Repo) == Key(repo) {
+			continue
+		}
+		if got, err := os.Stat(t.Repo); err == nil && os.SameFile(want, got) {
+			return t.Repo, nil
+		}
+	}
+	return "", nil
+}
+
 // Save writes a thread, replacing whatever was saved for its directory. Prefer
 // Update when the change depends on what's already there.
 func (s *Store) Save(ctx context.Context, t engine.Thread) error {

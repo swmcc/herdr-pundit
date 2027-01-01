@@ -37,7 +37,10 @@ func TestRun(t *testing.T) {
 		{name: "an unknown command says so", args: []string{"nope"}, wantCode: 2, wantErr: "there's no nope command"},
 		{name: "a popup that doesn't exist", args: []string{"popup", "nope"}, wantCode: 2, wantErr: "which one? start, say"},
 		{name: "a popup run from a shell says it needs herdr", args: []string{"popup", "say"}, wantCode: 1, wantErr: "HERDR_PLUGIN_CONTEXT_JSON isn't set"},
-		{name: "end run from a shell says it needs herdr", args: []string{"end"}, wantCode: 1, wantErr: "this runs inside herdr"},
+		{name: "end with nowhere to keep threads", args: []string{"end"}, wantCode: 1, wantErr: "HOME isn't set"},
+		{name: "a popup in a terminal with nowhere to keep threads", args: []string{"say"}, wantCode: 1, wantErr: "pundit say: HOME isn't set"},
+		{name: "a popup in a terminal takes no arguments", args: []string{"start", "dark mode"}, wantCode: 2, wantErr: "doesn't take any arguments"},
+		{name: "status takes no arguments", args: []string{"status", "x"}, wantCode: 2, wantErr: "usage: pundit status"},
 		{name: "dev with no subcommand", args: []string{"dev"}, wantCode: 2, wantErr: "usage: pundit dev draft"},
 		{name: "dev draft with no brief", args: []string{"dev", "draft"}, wantCode: 2, wantErr: "--brief is needed"},
 	}

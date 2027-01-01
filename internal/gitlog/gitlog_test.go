@@ -374,3 +374,37 @@ func TestBranch(t *testing.T) {
 		t.Errorf("outside a repository: %v, want ErrNotRepo", err)
 	}
 }
+
+func TestTop(t *testing.T) {
+	ctx := context.Background()
+	r := newRepo(t)
+	r.write("a/b/c.txt", "x")
+	if got, err := Top(ctx, filepath.Join(r.dir, "a", "b")); err != nil || got != r.dir {
+		t.Errorf("Top = %q, %v, want %q", got, err, r.dir)
+	}
+	if _, err := Top(ctx, filepath.Join(r.dir, ".git")); !errors.Is(err, ErrNoWorkTree) {
+		t.Errorf("in .git: %v, want ErrNoWorkTree", err)
+	}
+	if _, err := Top(ctx, t.TempDir()); !errors.Is(err, ErrNotRepo) {
+		t.Errorf("outside a repository: %v, want ErrNotRepo", err)
+	}
+}
+
+// TestALingeringChildDoesntHoldUsUp puts a git on PATH that leaves a child behind with
+// its output open, as a fetch in a partial clone can.
+func TestALingeringChildDoesntHoldUsUp(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\nsleep 15 &\nwait\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := Head(ctx, t.TempDir()); err == nil {
+		t.Error("no error from a git that was stopped")
+	}
+	if took := time.Since(start); took > 8*time.Second {
+		t.Errorf("it took %s to give up", took)
+	}
+}

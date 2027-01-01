@@ -775,3 +775,43 @@ func checkPerms(t *testing.T, root string) {
 		t.Errorf("expected files under %s, saw %v", root, seen)
 	}
 }
+
+func TestSameRepo(t *testing.T) {
+	s, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	real, link, other := filepath.Join(dir, "real"), filepath.Join(dir, "link"), filepath.Join(dir, "other")
+	for _, d := range []string{real, other} {
+		if err := os.Mkdir(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.root, "threads", "broken.json"), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	check := func(when, repo, want string) {
+		t.Helper()
+		if got, err := s.SameRepo(ctx, repo); err != nil || got != want {
+			t.Errorf("%s: SameRepo(%s) = %q, %v, want %q", when, repo, got, err, want)
+		}
+	}
+	check("with no threads", real, "")
+	th := engine.Thread{ID: "t", Repo: link}
+	if err := s.Save(ctx, th); err != nil {
+		t.Fatal(err)
+	}
+	check("the same place by another path", real, link)
+	check("the path it was saved for", link, "")
+	check("somewhere else", other, "")
+	th.Ended = true
+	if err := s.Save(ctx, th); err != nil {
+		t.Fatal(err)
+	}
+	check("once it has ended", real, "")
+}

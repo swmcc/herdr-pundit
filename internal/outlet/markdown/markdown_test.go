@@ -94,6 +94,8 @@ func TestGoldenThread(t *testing.T) {
 		// The pundit posts a rebrief with its marker on. It mustn't be doubled.
 		{Kind: engine.KindRebrief, At: at(26 * time.Hour),
 			Text: "🔄 Dark mode toggle, and the footer while I'm there"},
+		{Kind: engine.KindWhistle, At: at(27 * time.Hour), Score: "For 4 · Support 1 · Drift 2",
+			Text: "🎙️ A toggle was the plan and the footer came along for the ride ⚽"},
 	}
 	for _, p := range posts {
 		p.Thread = th
@@ -103,7 +105,7 @@ func TestGoldenThread(t *testing.T) {
 	}
 
 	path := filepath.Join(root, "swm-cc", "2026-12-12-add-a-dark-mode-toggle-to-the-settings-page.md")
-	if want := ref(path, 5); r != want {
+	if want := ref(path, 6); r != want {
 		t.Errorf("last ref is %s, want %s", r, want)
 	}
 	got, err := os.ReadFile(path)

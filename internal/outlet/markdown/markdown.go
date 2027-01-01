@@ -274,7 +274,7 @@ func heading(p outlet.Post) []byte {
 }
 
 // entry is one line: the time, a marker for your own words, the text and, for a
-// reply, the score beside it. The pundit's replies already start with its icon.
+// reply or a final whistle, the score beside it. The pundit's replies already start with its icon.
 func entry(p outlet.Post) []byte {
 	var b bytes.Buffer
 	b.WriteString(entryPrefix)
@@ -286,7 +286,7 @@ func entry(p outlet.Post) []byte {
 		b.WriteString(marker)
 	}
 	b.WriteString(escape(p.Text))
-	if p.Kind == engine.KindReply && p.Score != "" {
+	if (p.Kind == engine.KindReply || p.Kind == engine.KindWhistle) && p.Score != "" {
 		fmt.Fprintf(&b, " *(%s)*", escape(p.Score))
 	}
 	b.WriteString("\n")

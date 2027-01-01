@@ -46,7 +46,8 @@ type Draft struct {
 	// Entry is the reply as it will go into the thread.
 	Entry engine.Entry
 	// Batch is the work the reply is about. Its To becomes the thread's head when
-	// the draft is approved.
+	// the draft is approved. For a final whistle it's the work the verdict leaves
+	// out, because nothing has called it yet, and the head stays put.
 	Batch engine.Batch
 	// Score is the drift score line shown beside the draft.
 	Score   string

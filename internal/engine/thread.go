@@ -43,10 +43,14 @@ func (t *Thread) Rebrief(text, head string, at time.Time) (Entry, error) {
 	return t.add(Entry{Kind: KindRebrief, Text: text, Head: head, At: at})
 }
 
-// AddReply adds one of the pundit's replies, once you've approved it.
+// AddReply adds one of the pundit's replies or its final whistle, once you've
+// approved it.
 func (t *Thread) AddReply(e Entry) error {
-	if e.Kind != KindReply {
+	switch {
+	case e.Kind != KindReply && e.Kind != KindWhistle:
 		return fmt.Errorf("adding a reply: the entry is a %s, not a reply", e.Kind)
+	case e.Kind == KindWhistle && len(e.Calls) > 0:
+		return errors.New("adding a final whistle: it can't call commits")
 	}
 	e.Calls = append([]CommitCall(nil), e.Calls...)
 	_, err := t.add(e)

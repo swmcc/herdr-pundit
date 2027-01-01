@@ -1,7 +1,7 @@
 // Command pundit is the binary herdr calls. Each action opens a popup, and the
 // popup does the work. See docs/herdr.md.
 //
-//	pundit popup <start|say|checkpoint|rebrief|drafts>
+//	pundit popup <start|say|checkpoint|rebrief|drafts|whistle>
 //	pundit end
 //	pundit dev draft --repo <dir> --brief "..."
 //	pundit version
@@ -26,9 +26,9 @@ import (
 var version = "dev"
 
 const usage = `usage:
-  pundit popup <start|say|checkpoint|rebrief|drafts>   the popups herdr opens
-  pundit end                                           end the Space's thread
-  pundit dev draft --repo <dir> --brief "..."          draft a reply without herdr, posting nothing
+  pundit popup <start|say|checkpoint|rebrief|drafts|whistle>   the popups herdr opens
+  pundit end                                                   end the Space's thread
+  pundit dev draft --repo <dir> --brief "..."                  draft a reply without herdr, posting nothing
   pundit version`
 
 func main() {

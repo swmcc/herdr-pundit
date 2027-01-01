@@ -106,6 +106,10 @@ const (
 	KindRebrief Kind = "rebrief"
 	// KindReply is the pundit's. It carries the calls and the ledger.
 	KindReply Kind = "reply"
+	// KindWhistle is the pundit's verdict on the whole thread, drafted from the
+	// ledger. It has no calls, so it never changes the score or where the next
+	// batch starts.
+	KindWhistle Kind = "whistle"
 )
 
 // Entry is one post in a thread.
@@ -131,6 +135,11 @@ type Entry struct {
 	OffBrief bool
 	// Verdict is the pundit's one-line reason for OffBrief, if any.
 	Verdict string
+
+	// DraftID is the draft a reply or a whistle was approved from, so the same draft
+	// can't be approved twice. Empty for anything you wrote, and for replies saved
+	// before it was kept.
+	DraftID string
 
 	// Refs are where the entry was posted, by outlet name. Outlets own the values.
 	Refs map[string]string

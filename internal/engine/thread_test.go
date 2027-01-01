@@ -407,3 +407,17 @@ func TestReanchor(t *testing.T) {
 		})
 	}
 }
+
+func TestAddReplyTakesAWhistleWithNoCalls(t *testing.T) {
+	th := NewThread("t", "/r", "s", "sport", nil, "dark mode", "a0a0a0a", time.Time{})
+	call := []CommitCall{{Commit: Commit{Hash: "b1b1b1b"}, Call: CallDrift}}
+	if err := th.AddReply(Entry{Kind: KindWhistle, Text: "full time", Head: "b1b1b1b"}); err != nil {
+		t.Fatal(err)
+	}
+	if th.LastHead() != "a0a0a0a" {
+		t.Errorf("the whistle moved the head to %s", th.LastHead())
+	}
+	if err := th.AddReply(Entry{Kind: KindWhistle, Text: "full time", Calls: call}); err == nil {
+		t.Error("a whistle that calls commits was accepted")
+	}
+}

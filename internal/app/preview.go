@@ -167,7 +167,7 @@ func (p Preview) Lines() []string {
 	out = append(out, "", "On the record:")
 	for i, e := range t.Entries {
 		head := fmt.Sprintf("%s  %s", stamp(e.At), kindName(e.Kind))
-		if e.Kind == engine.KindReply {
+		if e.Kind == engine.KindReply || e.Kind == engine.KindWhistle {
 			head += "  " + scoreAt(t, i).Line(e.At)
 		}
 		out = append(out, head, "  "+oneLine(e.Text))
@@ -224,6 +224,8 @@ func kindName(k engine.Kind) string {
 		return "New brief"
 	case engine.KindReply:
 		return "Reply"
+	case engine.KindWhistle:
+		return "Final whistle"
 	}
 	return string(k)
 }

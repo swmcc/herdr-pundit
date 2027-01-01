@@ -238,7 +238,7 @@ func (a *App) Rebrief(ctx context.Context, sp Space, text string) error {
 		return err
 	}
 	// The new brief is saved, so it's posted even if the old drafts couldn't go.
-	return errors.Join(a.dropDrafts(ctx, t.ID, ""), a.post(ctx, sp, t.ID))
+	return errors.Join(a.dropDrafts(ctx, t.ID, nil), a.post(ctx, sp, t.ID))
 }
 
 // End ends the Space's thread. Nothing is posted, and its waiting drafts go.
@@ -280,7 +280,7 @@ func (a *App) Reanchor(ctx context.Context, sp Space) error {
 	if err != nil {
 		return err
 	}
-	return a.dropDrafts(ctx, t.ID, "")
+	return a.dropDrafts(ctx, t.ID, nil)
 }
 
 // Status is what a popup shows about the Space's thread.

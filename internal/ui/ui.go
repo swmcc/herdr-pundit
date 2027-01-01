@@ -1,5 +1,5 @@
 // Package ui is the pundit's popups: start a thread, have your say, checkpoint,
-// change the brief and drafts. They're thin over internal/app, which does the
+// change the brief, drafts and the final whistle. They're thin over internal/app, which does the
 // work. Every post is behind a keypress, and Esc cancels whatever the model is
 // doing.
 package ui
@@ -27,10 +27,11 @@ const (
 	Checkpoint = "checkpoint"
 	Rebrief    = "rebrief"
 	Drafts     = "drafts"
+	Whistle    = "whistle"
 )
 
 // Popups lists every popup, for the command line's help.
-var Popups = []string{Start, Say, Checkpoint, Rebrief, Drafts}
+var Popups = []string{Start, Say, Checkpoint, Rebrief, Drafts, Whistle}
 
 var (
 	faint       = lipgloss.NewStyle().Faint(true)
@@ -362,7 +363,7 @@ func (m *Model) result(msg tea.Msg) tea.Cmd {
 		switch {
 		case errors.As(msg.err, &he):
 			m.screen, m.err = scrHistory, msg.err
-		case errors.Is(msg.err, app.ErrNothingNew), errors.Is(msg.err, app.ErrNothingToSay):
+		case errors.Is(msg.err, app.ErrNothingNew), errors.Is(msg.err, app.ErrNothingToSay), errors.Is(msg.err, app.ErrNothingPlayed):
 			m.screen, m.final = scrDone, upperFirst(msg.err.Error())+"."
 		case msg.err != nil:
 			m.err = msg.err
@@ -531,7 +532,7 @@ func (m *Model) formKey(k tea.KeyMsg) tea.Cmd {
 		if m.focus == 0 {
 			m.instr.key(k)
 		}
-	default:
+	case Checkpoint, Rebrief:
 		m.text.key(k)
 	}
 	return nil
@@ -607,6 +608,11 @@ func (m *Model) submit() tea.Cmd {
 		text := m.text.String()
 		return m.run("Posting the new brief", func(ctx context.Context) tea.Msg {
 			return postedMsg{done: "The brief has changed, on the record. The score starts again.", err: a.Rebrief(ctx, sp, text)}
+		})
+	case Whistle:
+		return m.run("Weighing up the whole thread", func(ctx context.Context) tea.Msg {
+			r, err := a.Whistle(ctx, sp)
+			return reviewMsg{review: r, err: err}
 		})
 	}
 	return nil
@@ -713,8 +719,12 @@ func (m *Model) reviewKey(k tea.KeyMsg) tea.Cmd {
 			return reviewMsg{review: r, err: err}
 		})
 	case "s":
+		done := "Skipped. The next draft covers the same commits."
+		if m.review.Draft.Entry.Kind == engine.KindWhistle {
+			done = "Skipped. Nothing was posted."
+		}
 		return m.run("Skipping", func(ctx context.Context) tea.Msg {
-			return doneMsg{done: "Skipped. The next draft covers the same commits.", err: a.Skip(ctx, sp, id)}
+			return doneMsg{done: done, err: a.Skip(ctx, sp, id)}
 		})
 	case "esc", "q":
 		if m.fromList {
@@ -950,6 +960,8 @@ func (m *Model) keys() string {
 			return "[enter] check it and post   [esc] close"
 		case Rebrief:
 			return "[enter] post the new brief   [esc] close"
+		case Whistle:
+			return "[enter] draft the verdict   [esc] close"
 		}
 	case scrReview:
 		switch m.mode {
@@ -964,6 +976,9 @@ func (m *Model) keys() string {
 		}
 		if m.review.Stale {
 			return "[r] try again   [s] skip   " + back
+		}
+		if len(m.review.Draft.Entry.Calls) == 0 {
+			return "[a] approve   [e] edit   [r] try again   [s] skip   " + back
 		}
 		return "[a] approve   [e] edit   [c] change a call   [r] try again   [s] skip   " + back
 	case scrList:
@@ -1076,6 +1091,12 @@ func (m *Model) formView() string {
 		if m.kind == Rebrief {
 			b.WriteString("\n" + faint.Render("The old brief stays in the thread. This one is posted marked 🔄 and the score starts again.") + "\n")
 		}
+	case Whistle:
+		if s := m.unsentNote(); s != "" {
+			b.WriteString(s + "\n\n")
+		}
+		b.WriteString(m.wrap("The pundit's verdict on the whole thread: what was meant, what happened and where they parted. It's drafted from the calls you've approved.") + "\n")
+		b.WriteString("\n" + m.wrap(faint.Render("You approve it like any reply. It doesn't end the thread or change the score.")) + "\n")
 	}
 	return b.String()
 }
@@ -1133,12 +1154,17 @@ func (m *Model) reviewView() string {
 	r := m.review
 	d := r.Draft
 	b.WriteString(bold.Render(r.Score))
-	if size := statSize(d.Batch.Stat); size != "" {
+	whistle := d.Entry.Kind == engine.KindWhistle
+	if size := statSize(d.Batch.Stat); size != "" && !whistle {
 		// The score is for the whole brief and the size is for this draft.
 		b.WriteString(faint.Render("   new work: " + size))
 	}
 	b.WriteString("\n")
 	b.WriteString(m.wrap(faint.Render(scoreNote)) + "\n")
+	if n := len(d.Batch.Commits); whistle && n > 0 {
+		b.WriteString("\n" + m.wrap(warn.Render(fmt.Sprintf("%s hadn't been called when this was drafted, so the verdict leaves %s out.",
+			plural(n, "commit", "commits"), map[bool]string{true: "it", false: "them"}[n == 1]))) + "\n")
+	}
 	calls := d.Entry.Calls
 	from, to := 0, len(calls)
 	if to > maxCallLines {
@@ -1217,8 +1243,11 @@ func (m *Model) listView() string {
 		if i == m.listIdx {
 			mark = "▸ "
 		}
-		n := len(r.Draft.Batch.Commits)
-		head := fmt.Sprintf("%s%s · %s · %s", mark, r.Draft.Created.Local().Format("15:04"), plural(n, "commit", "commits"), r.Score)
+		about := plural(len(r.Draft.Batch.Commits), "commit", "commits")
+		if r.Draft.Entry.Kind == engine.KindWhistle {
+			about = "final whistle"
+		}
+		head := fmt.Sprintf("%s%s · %s · %s", mark, r.Draft.Created.Local().Format("15:04"), about, r.Score)
 		if r.Stale {
 			head += " · out of date"
 		}

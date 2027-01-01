@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "t-0002",
+  "repo": "/Users/swm/Code/swm.cc",
+  "entries": [
+    {
+      "kind": "brief",
+      "text": "🌙 Adding dark mode to swm.cc tonight.",
+      "at": "2026-12-12T20:00:00Z",
+      "head": "0000aaa"
+    },
+    {
+      "kind": "whistle",
+      "text": "🎙️ Dark mode was the plan ⚽",
+      "at": "2026-12-12T21:00:00Z",
+      "head": "0000aaa",
+      "pundit": "sport",
+      "draft_id": "d1e2f3"
+    }
+  ]
+}

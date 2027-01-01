@@ -23,6 +23,8 @@ func (e *CallError) Error() string {
 // exactly one call of for, support or drift, and no call may name a commit outside
 // the batch. The model may echo a hash longer or shorter than ours, so hashes match
 // by prefix either way, but a prefix that matches more than one commit is rejected.
+// A call with no hash is accepted only when there's no doubt which commit it means,
+// see findCommit.
 // The result is in batch order. On failure the error is a *CallError listing every
 // problem, not just the first. See docs/adr/0006-drift-score-counts-commits.md.
 func ValidateCalls(b Batch, raw []RawCall) ([]CommitCall, error) {
@@ -31,7 +33,7 @@ func ValidateCalls(b Batch, raw []RawCall) ([]CommitCall, error) {
 	seen := make([]bool, len(b.Commits))
 
 	for _, r := range raw {
-		i, problem := matchCommit(b.Commits, r.Commit)
+		i, problem := findCommit(b.Commits, r, len(raw) == 1)
 		if problem != "" {
 			problems = append(problems, problem)
 			continue
@@ -82,6 +84,36 @@ func OverrideCall(calls []CommitCall, hash string, c Call) ([]CommitCall, error)
 	out := append([]CommitCall(nil), calls...)
 	out[i].Call = c
 	return out, nil
+}
+
+// findCommit finds the one commit a call is on. Small models sometimes leave the
+// hash out. That's fine when it's the only call on the only commit, or when the
+// call repeats a subject that exactly one commit has. Anything else is a problem:
+// the commit is never guessed, and a wrong hash is never put right from the subject.
+func findCommit(commits []Commit, r RawCall, only bool) (int, string) {
+	if strings.TrimSpace(r.Commit) != "" {
+		return matchCommit(commits, r.Commit)
+	}
+	if only && len(commits) == 1 {
+		return 0, ""
+	}
+	found := -1
+	if subject := promptOneLine(r.Subject); subject != "" {
+		for i, c := range commits {
+			if promptOneLine(c.Subject) != subject {
+				continue
+			}
+			if found >= 0 {
+				found = -1
+				break
+			}
+			found = i
+		}
+	}
+	if found < 0 {
+		return -1, `a call has no commit hash, copy it from the list of new commits into "commit"`
+	}
+	return found, ""
 }
 
 // matchCommit finds the one commit a hash names. An exact match wins, otherwise the

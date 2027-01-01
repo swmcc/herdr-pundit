@@ -181,6 +181,9 @@ type Prompt struct {
 type RawCall struct {
 	Commit string `json:"commit"`
 	Call   string `json:"call"`
+	// Subject is the commit's subject as the model echoed it. It only matters when
+	// Commit is missing.
+	Subject string `json:"subject"`
 }
 
 // Judgement is the judge step's reply, parsed but not yet validated. An empty

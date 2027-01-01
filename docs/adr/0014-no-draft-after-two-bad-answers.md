@@ -35,6 +35,11 @@ In every case nothing is saved. Drafts already waiting stay, the thread doesn't
 move on and the next draft covers the same commits. A draft is never saved without
 a valid call for every commit, and the pundit never guesses one.
 
+A call that leaves its commit's hash out is still valid when there's no doubt which
+commit it means. Either it's the only call on the only commit, whatever subject it
+gives, or it repeats a subject that exactly one of the commits has ([#61](https://github.com/swmcc/herdr-pundit/issues/61)).
+The call itself is always the model's.
+
 ## Consequences
 
 - Every draft you see has a call for every commit, so the score is always complete.

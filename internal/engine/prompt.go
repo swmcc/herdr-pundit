@@ -290,6 +290,25 @@ func ParseCheckpoint(raw string) (CheckpointVerdict, error) {
 	return v, nil
 }
 
+// UnmarshalJSON reads a call. The subject is only a fallback for a missing hash, so
+// one that isn't a string counts as missing and doesn't spoil a good answer.
+func (r *RawCall) UnmarshalJSON(b []byte) error {
+	var v struct {
+		Commit  string          `json:"commit"`
+		Call    string          `json:"call"`
+		Subject json.RawMessage `json:"subject"`
+	}
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	*r = RawCall{Commit: v.Commit, Call: v.Call}
+	var subject string
+	if err := json.Unmarshal(v.Subject, &subject); err == nil {
+		r.Subject = subject
+	}
+	return nil
+}
+
 // promptParseCalls accepts the list the prompt asks for. Small models sometimes give an
 // object of hash to call instead, so that's accepted too, sorted by hash.
 func promptParseCalls(raw json.RawMessage) ([]RawCall, error) {

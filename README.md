@@ -673,7 +673,7 @@ in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
 - [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))
 - [ ] ADR: let the pundit read commit bodies, measured with the evals first ([#39](https://github.com/swmcc/herdr-pundit/issues/39))
 - [x] Say plainly that the score depends on how agents commit ([#40](https://github.com/swmcc/herdr-pundit/issues/40))
-- [ ] Small local models drop the commit hash from their calls ([#61](https://github.com/swmcc/herdr-pundit/issues/61))
+- [x] Small local models drop the commit hash from their calls ([#61](https://github.com/swmcc/herdr-pundit/issues/61))
 - [ ] Thoughts: one OAuth client per machine, and a way to revoke it ([#32](https://github.com/swmcc/herdr-pundit/issues/32))
 
 No new outlets until the eval set exists.

@@ -79,7 +79,7 @@ func dev(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 const herdrConfigEnv = "HERDR_PLUGIN_CONFIG_DIR"
 
 func devDraft(ctx context.Context, o devOptions, getenv func(string) string, stdout, stderr io.Writer) error {
-	cfg, p, model, be, err := devSetup(o.config, o.pundit, o.model, o.modelName, getenv)
+	cfg, p, model, be, err := devSetup(o.config, o.pundit, o.model, o.modelName, "", getenv)
 	if err != nil {
 		return err
 	}
@@ -152,7 +152,7 @@ func devDraft(ctx context.Context, o devOptions, getenv func(string) string, std
 
 // devSetup loads the config and picks the pundit and its model, with the dev
 // commands' overrides.
-func devSetup(dir, pundit, modelKey, modelName string, getenv func(string) string) (*config.Config, engine.Pundit, config.Model, backend.Backend, error) {
+func devSetup(dir, pundit, modelKey, modelName, reasoning string, getenv func(string) string) (*config.Config, engine.Pundit, config.Model, backend.Backend, error) {
 	cfg, err := app.LoadConfig(dir, getenv)
 	if err != nil {
 		return nil, engine.Pundit{}, config.Model{}, nil, err
@@ -173,6 +173,9 @@ func devSetup(dir, pundit, modelKey, modelName string, getenv func(string) strin
 	}
 	if modelName != "" {
 		model.Model = modelName
+	}
+	if reasoning != "" {
+		model.Reasoning = reasoning
 	}
 	be, err := app.NewBackend(model)
 	if err != nil {

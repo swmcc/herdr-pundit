@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"time"
 
+	"github.com/swmcc/herdr-pundit/internal/backend"
 	"github.com/swmcc/herdr-pundit/internal/config"
 	"github.com/swmcc/herdr-pundit/internal/engine"
 	"github.com/swmcc/herdr-pundit/internal/github"
@@ -151,6 +153,9 @@ type Verdict struct {
 // checkpointText is what a checkpoint is posted as.
 func checkpointText(text string) string { return CheckpointMarker + " " + oneLine(text) }
 
+// rebriefText is what a new brief is posted as.
+func rebriefText(text string) string { return RebriefMarker + " " + oneLine(text) }
+
 // JudgeCheckpoint asks the pundit whether a checkpoint still serves the brief. It
 // posts nothing. A checkpoint that won't fit an outlet is refused before the
 // model is asked.
@@ -169,6 +174,36 @@ func (a *App) JudgeCheckpoint(ctx context.Context, sp Space, text string) (Verdi
 	if err != nil {
 		return Verdict{}, err
 	}
+	return a.checkCheckpoint(ctx, t, p, be, text)
+}
+
+// Replay adds a checkpoint or a rebrief to t as posting it would, verdict and all,
+// saving and posting nothing. It's for the evals, so they judge a thread like the
+// ones a real draft sees.
+func (a *App) Replay(ctx context.Context, t *engine.Thread, p engine.Pundit, be backend.Backend, kind engine.Kind, text, head string, at time.Time) error {
+	if kind == engine.KindRebrief {
+		_, err := t.Rebrief(rebriefText(text), head, at)
+		return err
+	}
+	v, err := a.checkCheckpoint(ctx, *t, p, be, text)
+	if err != nil {
+		return err
+	}
+	return addCheckpoint(t, checkpointText(text), head, at, v)
+}
+
+// addCheckpoint puts a posted checkpoint in the thread with the verdict beside it.
+func addCheckpoint(t *engine.Thread, posted, head string, at time.Time, v Verdict) error {
+	if _, err := t.Checkpoint(posted, head, at); err != nil {
+		return err
+	}
+	e := &t.Entries[len(t.Entries)-1]
+	e.OffBrief, e.Verdict = v.Known && v.OffBrief, v.Verdict
+	return nil
+}
+
+// checkCheckpoint is the model's half of JudgeCheckpoint.
+func (a *App) checkCheckpoint(ctx context.Context, t engine.Thread, p engine.Pundit, be backend.Backend, text string) (Verdict, error) {
 	a.progress("Checking the checkpoint against the brief")
 	first := engine.CheckpointPrompt(t, p, oneLine(text), a.now())
 	prompt := first
@@ -206,12 +241,7 @@ func (a *App) PostCheckpoint(ctx context.Context, sp Space, text string, v Verdi
 		if !live(*t) {
 			return ErrNoThread
 		}
-		if _, err := t.Checkpoint(posted, head, a.now()); err != nil {
-			return err
-		}
-		e := &t.Entries[len(t.Entries)-1]
-		e.OffBrief, e.Verdict = v.Known && v.OffBrief, v.Verdict
-		return nil
+		return addCheckpoint(t, posted, head, a.now(), v)
 	})
 	if err != nil {
 		return err
@@ -226,7 +256,7 @@ func (a *App) Rebrief(ctx context.Context, sp Space, text string) error {
 	if oneLine(text) == "" {
 		return errors.New("write the new brief first")
 	}
-	posted := RebriefMarker + " " + oneLine(text)
+	posted := rebriefText(text)
 	t, err := a.Thread(ctx, sp)
 	if err != nil {
 		return err

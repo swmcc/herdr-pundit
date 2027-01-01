@@ -35,11 +35,12 @@ golden:
 
 # Run the labelled cases in testdata/evals against a real model and print the
 # report. MODEL is a [models] name. Models don't answer the same way twice, so use
-# RUNS=3 or more for numbers worth quoting. See docs/evals.md.
+# RUNS=3 or more for numbers worth quoting. MODEL_NAME and REASONING try another
+# model on the same backend. See docs/evals.md.
 MODEL ?= claude
 RUNS ?= 1
 eval: build
-	./bin/pundit dev eval --model $(MODEL) --runs $(RUNS)
+	./bin/pundit dev eval --model $(MODEL) --runs $(RUNS) $(if $(MODEL_NAME),--model-name $(MODEL_NAME)) $(if $(REASONING),--reasoning $(REASONING))
 
 # Everything that must pass before a push.
 check:

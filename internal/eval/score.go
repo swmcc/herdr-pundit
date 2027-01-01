@@ -1,8 +1,10 @@
 package eval
 
 import (
+	"cmp"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 
@@ -12,10 +14,11 @@ import (
 // Outcome is what one run of a case came back with.
 type Outcome struct {
 	Case *Case
+	// Run is which run of the case it was, from 0.
+	Run int
 	// Calls are the judge's calls, by commit hash. Empty when Failed is set.
 	Calls map[string]engine.Call
-	// Failed says why there were no calls: "no draft", "model error" or "bad
-	// case". Empty when the judge made its calls.
+	// Failed says why there were no calls: "no draft" or "model error". Empty when the judge made its calls.
 	Failed string
 	// NoReply says why there were calls but no draft: "nothing to say" or "reply
 	// refused". The calls still count.
@@ -99,39 +102,56 @@ func (m Matrix) Kappa() float64 {
 	return (po - pe) / (1 - pe)
 }
 
-// Recall is how many commits labelled c were called c, of those that got a call.
-func (m Matrix) Recall(c engine.Call) float64 {
-	total := 0
+// Share is so many out of so many.
+type Share struct{ N, Of int }
+
+// Rate is the share as a fraction, and 0 of nothing is 0.
+func (s Share) Rate() float64 { return ratio(s.N, s.Of) }
+
+// String shows the counts too: with this few commits a percentage alone hides how
+// little it takes to move it.
+func (s Share) String() string {
+	if s.Of == 0 {
+		return "n/a"
+	}
+	return fmt.Sprintf("%s (%d of %d)", share(s.Rate()), s.N, s.Of)
+}
+
+// Recall is how many commits labelled c were called c. One that got no call was
+// missed, so a run with no answer can't make a judge look better.
+func (m Matrix) Recall(c engine.Call) Share {
+	s := Share{N: m[c][c], Of: m[c][None]}
 	for _, g := range calls {
-		total += m[c][g]
+		s.Of += m[c][g]
 	}
-	if total == 0 {
-		return math.NaN()
-	}
-	return float64(m[c][c]) / float64(total)
+	return s
 }
 
 // Precision is how many commits called c were labelled c.
-func (m Matrix) Precision(c engine.Call) float64 {
-	total := 0
+func (m Matrix) Precision(c engine.Call) Share {
+	s := Share{N: m[c][c]}
 	for _, l := range calls {
-		total += m[l][c]
+		s.Of += m[l][c]
 	}
-	if total == 0 {
-		return math.NaN()
-	}
-	return float64(m[c][c]) / float64(total)
+	return s
 }
 
-// Miss is one commit the judge called differently from the label.
+// Miss is a commit the judge called differently from the label, and in how many runs
+// it made that same call.
 type Miss struct {
 	Case  string
 	Label Labelled
 	Got   engine.Call
+	Times int
 }
 
 // Report is everything measured over a set of outcomes.
 type Report struct {
+	// Setup says what was judging, like the pundit and the prompts' version.
+	Setup string
+	// Partial says why this isn't every case. A partial report isn't held to the
+	// bar: the cases left out could be the ones that fail it.
+	Partial              string
 	Cases, Checked, Runs int
 	All, Undisputed      Tally
 	// Confusion is over every commit. Settled leaves out the disputed ones, and
@@ -145,8 +165,13 @@ type Report struct {
 	Misses            []Miss
 }
 
-// Score compares every outcome's calls with its case's labels.
+// Score compares every outcome's calls with its case's labels. The order the runs
+// finished in makes no difference.
 func Score(outcomes []Outcome) Report {
+	outcomes = slices.Clone(outcomes)
+	slices.SortStableFunc(outcomes, func(a, b Outcome) int {
+		return cmp.Or(cmp.Compare(a.Case.Name, b.Case.Name), cmp.Compare(a.Run, b.Run))
+	})
 	r := Report{
 		Confusion: Matrix{},
 		Settled:   Matrix{},
@@ -192,20 +217,31 @@ func Score(outcomes []Outcome) Report {
 			}
 			r.Kinds[l.Kind].add(l.Call, got)
 			if got != None && got != l.Call {
-				r.Misses = append(r.Misses, Miss{Case: o.Case.Name, Label: l, Got: got})
+				r.miss(Miss{Case: o.Case.Name, Label: l, Got: got, Times: 1})
 			}
 		}
 	}
 	return r
 }
 
+// miss records m, or counts it again if an earlier run made the same call.
+func (r *Report) miss(m Miss) {
+	for i, have := range r.Misses {
+		if have.Case == m.Case && have.Label.Hash == m.Label.Hash && have.Got == m.Got {
+			r.Misses[i].Times++
+			return
+		}
+	}
+	r.Misses = append(r.Misses, m)
+}
+
 // NoCalls is the share of runs that came back with no calls at all.
-func (r Report) NoCalls() float64 {
+func (r Report) NoCalls() Share {
 	n := 0
 	for _, c := range r.Failures {
 		n += c
 	}
-	return ratio(n, r.Runs)
+	return Share{n, r.Runs}
 }
 
 // Markdown writes the report as a page section, ready to paste into docs/evals.md.
@@ -217,8 +253,14 @@ func (r Report) Markdown(title string, bar *Bar) string {
 		fmt.Fprintf(&s, "> **Not for publishing:** %d of %d cases have been checked by a person. The rest are draft labels.\n\n", r.Checked, r.Cases)
 	}
 	fmt.Fprintf(&s, "%s, %s.\n\n", plural(r.Cases, "case", "cases"), plural(r.Runs, "run", "runs"))
+	if r.Setup != "" {
+		fmt.Fprintf(&s, "%s\n\n", r.Setup)
+	}
 
-	if bar != nil {
+	switch {
+	case r.Partial != "":
+		fmt.Fprintf(&s, "**Not held to the bar:** %s.\n\n", r.Partial)
+	case bar != nil:
 		s.WriteString("**The bar**, on undisputed calls:\n\n| | Needs | Got | |\n| --- | --- | --- | --- |\n")
 		for _, c := range bar.Check(r) {
 			mark := "✅"
@@ -234,8 +276,8 @@ func (r Report) Markdown(title string, bar *Bar) string {
 	fmt.Fprintf(&s, "| Cohen's kappa | %s | %s |\n", num(r.Confusion.Kappa()), num(r.Settled.Kappa()))
 	fmt.Fprintf(&s, "| Agreement | %s | %s |\n", pct(r.All.Rate(), r.All.Agree, r.All.Answered), pct(r.Undisputed.Rate(), r.Undisputed.Agree, r.Undisputed.Answered))
 	fmt.Fprintf(&s, "| Agreement over every commit | %s | %s |\n", pct(r.All.Strict(), r.All.Agree, r.All.Total), pct(r.Undisputed.Strict(), r.Undisputed.Agree, r.Undisputed.Total))
-	fmt.Fprintf(&s, "| Drift caught (recall) | %s | %s |\n", share(r.Confusion.Recall(engine.CallDrift)), share(r.Settled.Recall(engine.CallDrift)))
-	fmt.Fprintf(&s, "| Drift calls that were drift (precision) | %s | %s |\n\n", share(r.Confusion.Precision(engine.CallDrift)), share(r.Settled.Precision(engine.CallDrift)))
+	fmt.Fprintf(&s, "| Drift caught (recall) | %s | %s |\n", r.Confusion.Recall(engine.CallDrift), r.Settled.Recall(engine.CallDrift))
+	fmt.Fprintf(&s, "| Drift calls that were drift (precision) | %s | %s |\n\n", r.Confusion.Precision(engine.CallDrift), r.Settled.Precision(engine.CallDrift))
 
 	s.WriteString("**What the judge called, by label.** For or support where a person said drift is drift that got away. Drift where a person said for or support is crying wolf.\n\n")
 	s.WriteString("| Label | for | support | drift | no call |\n| --- | --- | --- | --- | --- |\n")
@@ -265,7 +307,11 @@ func (r Report) Markdown(title string, bar *Bar) string {
 			if m.Label.Disputed {
 				label += " (disputed)"
 			}
-			fmt.Fprintf(&s, "| %s | %s | %s | %s |\n", m.Case, cell(m.Label.Subject), label, m.Got)
+			got := string(m.Got)
+			if m.Times > 1 {
+				got += fmt.Sprintf(" (%d times)", m.Times)
+			}
+			fmt.Fprintf(&s, "| %s | %s | %s | %s |\n", m.Case, cell(m.Label.Subject), label, got)
 		}
 	}
 	return s.String()
@@ -289,18 +335,17 @@ func pct(rate float64, n, d int) string {
 	return fmt.Sprintf("%.0f%% (%d of %d)", rate*100, n, d)
 }
 
+// share shows a tenth of a percent when there is one, so 79.6% never reads as 80%
+// beside a bar it missed.
 func share(f float64) string {
-	if math.IsNaN(f) {
-		return "n/a"
-	}
-	return fmt.Sprintf("%.0f%%", f*100)
+	return strings.TrimSuffix(fmt.Sprintf("%.1f", f*100), ".0") + "%"
 }
 
 func num(f float64) string {
 	if math.IsNaN(f) {
 		return "n/a"
 	}
-	return fmt.Sprintf("%.2f", f)
+	return fmt.Sprintf("%.3f", f)
 }
 
 func plural(n int, one, many string) string {

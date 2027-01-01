@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -315,7 +317,7 @@ kind = "build"
 		t.Fatal(err)
 	}
 	judge := `{"calls":[{"commit":"a1b2c3d","call":"for"},{"commit":"b2c3d4e","call":"support"}],"reply":"The toggle's in, the build tool's a stretch."}`
-	srv, prompts := fakeOpenAI(t, "Added a toggle and a Vite build.", judge)
+	srv, prompts := fakeOpenAI(t, `{"off_brief":true,"verdict":"That's the settings page again."}`, "Added a toggle and a Vite build.", judge)
 	config := t.TempDir()
 	if err := os.WriteFile(filepath.Join(config, "pundit.toml"), []byte("[models.local]\nbackend = \"openai\"\nbase_url = \""+srv.URL+"/v1\"\nmodel = \"fake\"\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -341,8 +343,8 @@ kind = "build"
 	if !strings.Contains(errOut.String(), "dark 1 of 2 agree") {
 		t.Errorf("no progress line:\n%s", errOut.String())
 	}
-	if ps := prompts(); len(ps) != 2 || !strings.Contains(ps[1], "the toggle next") {
-		t.Errorf("the judge didn't see the checkpoint: %q", ps)
+	if ps := prompts(); len(ps) != 3 || !strings.Contains(ps[2], "🙋 the toggle next") || !strings.Contains(ps[2], "flagged off brief: That's the settings page again.") {
+		t.Errorf("the judge didn't see the checkpoint and its verdict as a real draft does: %q", ps)
 	}
 }
 
@@ -396,6 +398,7 @@ func TestDevEvalRuns(t *testing.T) {
 	tests := []struct {
 		name string
 		url  string
+		args []string
 		code int
 		out  []string
 		err  []string
@@ -403,21 +406,37 @@ func TestDevEvalRuns(t *testing.T) {
 		{
 			name: "every case at once, three times, clears the bar",
 			url:  fakeJudge(t, right).URL,
-			out:  []string{"3 cases, 9 runs.", "| Cohen's kappa | at least 0.60 | 1.00 | ✅ |", "| Runs with no calls | at most 5% | 0% | ✅ |", "First try: 9."},
+			out:  []string{"3 cases, 9 runs.", "| Cohen's kappa | at least 0.600 | 1.000 | ✅ |", "| Runs with no calls | at most 5% | 0% (0 of 9) | ✅ |", "First try: 9.", "Judged as the serious pundit, with replies held to markdown."},
 			err:  []string{"9/9 "},
+		},
+		{
+			name: "calls still count when the reply is refused",
+			url:  fakeJudge(t, strings.Replace(right, "Toggle in", "#darkmode Toggle in", 1)).URL,
+			out:  []string{"| Cohen's kappa | at least 0.600 | 1.000 | ✅ |", "Calls but no draft, reply refused: 9."},
+		},
+		{
+			name: "calls still count when there's nothing to say",
+			url:  fakeJudge(t, strings.Replace(right, "Toggle in, build tool out of nowhere.", "", 1)).URL,
+			out:  []string{"| Cohen's kappa | at least 0.600 | 1.000 | ✅ |", "Calls but no draft, nothing to say: 9."},
+		},
+		{
+			name: "some of the cases aren't held to the bar",
+			url:  fakeJudge(t, right).URL,
+			args: []string{"--only", "one"},
+			out:  []string{"1 case, 3 runs.", "**Not held to the bar:** only cases with \"one\" in the name."},
 		},
 		{
 			name: "a model that isn't there says why and fails",
 			url:  gone.URL,
 			code: 1,
-			out:  []string{"| Runs with no calls | at most 5% | 100% | ❌ |"},
+			out:  []string{"| Runs with no calls | at most 5% | 100% (9 of 9) | ❌ |"},
 			err:  []string{"model error: asking the model to describe", "no run came back with any calls"},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out, errOut bytes.Buffer
-			code := run([]string{"dev", "eval", "--cases", cases, "--config", modelAt(tt.url), "--model", "local", "--jobs", "4", "--runs", "3", "--title", "fake"},
+			code := run(append([]string{"dev", "eval", "--cases", cases, "--config", modelAt(tt.url), "--model", "local", "--jobs", "4", "--runs", "3", "--title", "fake"}, tt.args...),
 				env(map[string]string{"HOME": t.TempDir()}), &out, &errOut)
 			if code != tt.code {
 				t.Fatalf("code %d, want %d\nstdout:\n%s\nstderr:\n%s", code, tt.code, out.String(), errOut.String())
@@ -433,5 +452,42 @@ func TestDevEvalRuns(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestDevEvalStopped stops a run after its first case, as Ctrl-C would.
+func TestDevEvalStopped(t *testing.T) {
+	cases, config := t.TempDir(), t.TempDir()
+	for _, name := range []string{"one", "two", "three"} {
+		c := "brief = \"add dark mode\"\nsource = \"made up\"\n\n[[commits]]\nhash = \"a1b2c3d\"\nsubject = \"add theme toggle\"\ncall = \"for\"\nreason = \"it's the brief\"\nkind = \"plain\"\n"
+		if err := os.WriteFile(filepath.Join(cases, name+".toml"), []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	judge := fakeJudge(t, `{"calls":[{"commit":"a1b2c3d","call":"for"}],"reply":"Toggle in."}`)
+	n := 0 // One job, so one request at a time.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if n++; n > 2 {
+			cancel()
+			// The server only notices the client has gone once the body's been read.
+			_, _ = io.Copy(io.Discard, r.Body)
+			<-r.Context().Done()
+			return
+		}
+		judge.Config.Handler.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	if err := os.WriteFile(filepath.Join(config, "pundit.toml"), []byte("[models.local]\nbackend = \"openai\"\nbase_url = \""+srv.URL+"/v1\"\nmodel = \"fake\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	err := runEval(ctx, evalOptions{cases: cases, pundit: "serious", model: "local", outlets: "markdown", config: config, runs: 1, jobs: 1}, env(map[string]string{"HOME": t.TempDir()}), &out, &errOut)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want context.Canceled", err)
+	}
+	if !strings.Contains(out.String(), "**Not held to the bar:** stopped after 1 of 3 runs.") || strings.Contains(out.String(), "model error") {
+		t.Errorf("the report:\n%s", out.String())
 	}
 }

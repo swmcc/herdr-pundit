@@ -141,10 +141,13 @@ func TestRequest(t *testing.T) {
 		wantAuth string
 		wantTemp float64
 		wantMax  float64
+		// wantReasoning is nil when the field mustn't be sent at all.
+		wantReasoning any
 	}{
 		{name: "no key sends no auth header", wantTemp: DefaultTemperature, wantMax: DefaultMaxTokens},
 		{name: "a key is sent as a bearer token", c: Config{APIKey: testKey}, wantAuth: "Bearer " + testKey, wantTemp: DefaultTemperature, wantMax: DefaultMaxTokens},
 		{name: "settings override the defaults", c: Config{Temperature: &half, MaxTokens: 50}, wantTemp: 0.5, wantMax: 50},
+		{name: "reasoning is sent when it's set", c: Config{Reasoning: "none"}, wantTemp: DefaultTemperature, wantMax: DefaultMaxTokens, wantReasoning: "none"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -167,6 +170,9 @@ func TestRequest(t *testing.T) {
 			if got := f.body["model"]; got != "llama3.1:8b" {
 				t.Errorf("model = %v, want llama3.1:8b", got)
 			}
+			if got := f.body["reasoning_effort"]; got != tt.wantReasoning {
+				t.Errorf("reasoning_effort = %v, want %v", got, tt.wantReasoning)
+			}
 			if got := f.body["stream"]; got != false {
 				t.Errorf("stream = %v, want false", got)
 			}
@@ -188,6 +194,7 @@ func TestResponses(t *testing.T) {
 		{name: "a long error body is cut short", status: http.StatusInternalServerError, body: strings.Repeat("x", 5000), wantErr: strings.Repeat("x", excerptLen) + "..."},
 		{name: "a key shaped string in the body is redacted", status: http.StatusUnauthorized, body: "key sk-other-abcdefghijkl is wrong", wantErr: "key [redacted] is wrong"},
 		{name: "an error with a 200 is still an error", status: http.StatusOK, body: `{"error":{"message":"model not loaded"}}`, wantErr: "model not loaded"},
+		{name: "a model that thought until it ran out says what to set", status: http.StatusOK, body: `{"choices":[{"message":{"content":"","reasoning":"hmm"},"finish_reason":"length"}]}`, wantErr: `set reasoning = "none"`},
 		{name: "no choices is an error", status: http.StatusOK, body: `{"choices":[]}`, wantErr: "no choices"},
 		{name: "not json is an error", status: http.StatusOK, body: "<html>proxy</html>", wantErr: "isn't JSON"},
 		{name: "a body over the cap is refused", status: http.StatusOK, body: strings.Repeat(" ", 100), max: 10, wantErr: "over 10 bytes"},

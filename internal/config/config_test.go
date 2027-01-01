@@ -88,6 +88,7 @@ func TestPunditTOML(t *testing.T) {
 backend  = "openai"
 base_url = "http://localhost:1234/v1"
 model    = "qwen2.5:7b"
+reasoning = "none"
 
 [models.groq]
 backend     = "openai"
@@ -109,7 +110,7 @@ url = "https://thoughts.swm.cc/"
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := cfg.Models["local"]; got.Model != "qwen2.5:7b" || got.BaseURL != "http://localhost:1234/v1" {
+	if got := cfg.Models["local"]; got.Model != "qwen2.5:7b" || got.Reasoning != "none" || got.BaseURL != "http://localhost:1234/v1" {
 		t.Errorf("local wasn't replaced: %#v", got)
 	}
 	if _, ok := cfg.Models["claude"]; !ok {
@@ -202,6 +203,14 @@ func TestInvalid(t *testing.T) {
 		fsys fstest.MapFS
 		want string
 	}{
+		{"a reasoning that isn't one", config(`[models.local]
+backend = "openai"
+base_url = "http://localhost:1234/v1"
+model = "m"
+reasoning = "off"`), `reasoning "off" isn't one of none, minimal`},
+		{"reasoning on a backend that can't use it", config(`[models.claude]
+backend = "claude-cli"
+reasoning = "none"`), "doesn't take reasoning"},
 		{"pundit without an icon", pundit("quiet", `name = "quiet"
 model = "local"
 prompt = "Hello"`), "icon is missing"},

@@ -47,6 +47,9 @@ type Config struct {
 	// APIKey is sent as a bearer token when set. Config resolves it from an
 	// environment variable. It never comes from a file.
 	APIKey string
+	// Reasoning is sent as reasoning_effort when set, like "none" or "low". Unset
+	// sends nothing, because some servers refuse the field.
+	Reasoning string
 	// Temperature defaults to DefaultTemperature when nil.
 	Temperature *float64
 	// MaxTokens defaults to DefaultMaxTokens when zero.
@@ -63,6 +66,7 @@ type Backend struct {
 	endpoint    string
 	model       string
 	key         string
+	reasoning   string
 	temperature float64
 	maxTokens   int
 	maxResponse int64
@@ -82,6 +86,7 @@ func New(c Config) (*Backend, error) {
 		endpoint:    strings.TrimRight(c.BaseURL, "/") + "/chat/completions",
 		model:       c.Model,
 		key:         c.APIKey,
+		reasoning:   c.Reasoning,
 		temperature: DefaultTemperature,
 		maxTokens:   c.MaxTokens,
 		maxResponse: c.MaxResponse,
@@ -120,6 +125,7 @@ type request struct {
 	Temperature    float64         `json:"temperature"`
 	MaxTokens      int             `json:"max_tokens"`
 	Stream         bool            `json:"stream"`
+	Reasoning      string          `json:"reasoning_effort,omitempty"`
 	ResponseFormat *responseFormat `json:"response_format,omitempty"`
 }
 
@@ -149,6 +155,7 @@ func (b *Backend) Complete(ctx context.Context, p engine.Prompt) (string, error)
 		},
 		Temperature: b.temperature,
 		MaxTokens:   b.maxTokens,
+		Reasoning:   b.reasoning,
 	}
 	if p.JSON {
 		req.ResponseFormat = &responseFormat{Type: "json_object"}
@@ -197,6 +204,10 @@ func (b *Backend) Complete(ctx context.Context, p engine.Prompt) (string, error)
 		return "", fmt.Errorf("openai: %s returned no choices: %s", b.model, b.excerpt(raw))
 	}
 	text := r.Choices[0].Message.Content
+	if strings.TrimSpace(text) == "" && r.Choices[0].FinishReason == "length" {
+		// A model that thinks first can spend the whole reply on it.
+		return "", fmt.Errorf("openai: %s ran out of room before it said anything. If it's a model that thinks first, set reasoning = \"none\" for it in pundit.toml", b.model)
+	}
 	if strings.TrimSpace(text) == "" {
 		return "", fmt.Errorf("openai: %s returned an empty reply (finish reason %q)", b.model, r.Choices[0].FinishReason)
 	}

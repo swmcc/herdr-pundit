@@ -349,8 +349,8 @@ func TestTheBarsLines(t *testing.T) {
 	r := Score([]Outcome{{Case: &c, Attempts: 1, Calls: got}})
 	want := []Line{
 		// po is 4/7. Labels are 2 for, 1 support and 4 drift, calls 2, 2 and 3, so pe is
-		// (2*2 + 1*2 + 4*3) / 49: (28-18) / (49-18).
-		{"Cohen's kappa", "at least 0.300", "0.323", true},
+		// (2*2 + 1*2 + 4*3) / 49: 10 / 31, 0.3226 cut short.
+		{"Cohen's kappa", "at least 0.300", "0.322", true},
 		{"Drift caught", "at least 50%", "50% (2 of 4)", true},
 		{"Drift calls that were drift", "at least 67%", "66.7% (2 of 3)", false},
 		{"Runs with no calls", "at most 0%", "0% (0 of 1)", true},
@@ -382,11 +382,24 @@ func TestScoreTakesRunsInAnyOrder(t *testing.T) {
 	a, _ := Parse([]byte(good), "a")
 	b, _ := Parse([]byte(good), "b")
 	wrong := map[string]engine.Call{"a1b2c3d": engine.CallDrift, "b2c3d4e": engine.CallDrift}
-	r := Score([]Outcome{{Case: &b, Calls: wrong}, {Case: &a, Run: 1, Calls: wrong}, {Case: &a, Calls: wrong}})
-	if len(r.Misses) != 2 || r.Misses[0].Case != "a" || r.Misses[0].Times != 2 || r.Misses[1].Case != "b" || r.Misses[1].Times != 1 {
-		t.Errorf("misses %+v", r.Misses)
+	other := map[string]engine.Call{"a1b2c3d": engine.CallSupport, "b2c3d4e": engine.CallDrift}
+	r := Score([]Outcome{{Case: &b, Calls: wrong}, {Case: &a, Run: 2, Calls: wrong}, {Case: &a, Run: 1, Calls: other}, {Case: &a, Calls: wrong}})
+	var got []string
+	for _, m := range r.Misses {
+		got = append(got, fmt.Sprintf("%s %s %d", m.Case, m.Got, m.Times))
+	}
+	if want := []string{"a drift 2", "a support 1", "b drift 1"}; !slices.Equal(got, want) {
+		t.Errorf("misses %q, want %q", got, want)
 	}
 	if md := r.Markdown("m", nil); !strings.Contains(md, "| a | add theme toggle | for | drift (2 times) |") {
 		t.Errorf("the repeat isn't shown:\n%s", md)
+	}
+}
+
+func TestANearMissNeverReadsAsThere(t *testing.T) {
+	for f, want := range map[float64]string{0.6096: "0.609", 0.61: "0.610", 0.29: "0.290", 1: "1.000", -0.2: "-0.200"} {
+		if got := num(f); got != want {
+			t.Errorf("num(%v) = %s, want %s", f, got, want)
+		}
 	}
 }

@@ -34,7 +34,7 @@ func devEval(args []string, getenv func(string) string, stdout, stderr io.Writer
 	fs.StringVar(&o.pundit, "pundit", "serious", "the pundit to judge as")
 	fs.StringVar(&o.model, "model", "", "a [models] name to use instead of the pundit's own")
 	fs.StringVar(&o.modelName, "model-name", "", "override that model's own name, like haiku or llama3.2")
-	fs.StringVar(&o.reasoning, "reasoning", "", "override that model's reasoning, like none for gemma4")
+	fs.StringVar(&o.reasoning, "reasoning", "", "override that model's reasoning, like none for gemma4 (openai models only)")
 	fs.StringVar(&o.outlets, "outlets", "markdown", "the outlets whose limits the reply must fit")
 	fs.StringVar(&o.only, "only", "", "run only the cases whose name has this in it")
 	fs.StringVar(&o.config, "config", getenv(herdrConfigEnv), "the config directory with pundit.toml")
@@ -147,6 +147,9 @@ feed:
 	}
 	r := eval.Score(outcomes)
 	r.Setup = fmt.Sprintf("Judged as the %s pundit, with replies held to %s. Prompts from pundit %s.", p.Name, strings.Join(names, " and "), version)
+	if model.Reasoning != "" {
+		r.Setup += fmt.Sprintf(" Reasoning set to %s.", model.Reasoning)
+	}
 	var partial []string
 	if o.only != "" {
 		partial = append(partial, fmt.Sprintf("only cases with %q in the name", o.only))

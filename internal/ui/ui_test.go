@@ -755,3 +755,56 @@ func TestEscCancelsTheModel(t *testing.T) {
 		t.Error("still busy after cancelling")
 	}
 }
+
+func TestWhistlePopup(t *testing.T) {
+	f := newFixture(t)
+	f.approved(t)
+	m := f.popup(t, Whistle)
+	shows(t, m, "what was meant, what happened and where they parted", "[enter] draft the verdict")
+
+	f.model.script = []string{`{"reply":"Dark mode was the plan. We got a pipeline ⚽"}`}
+	press(m, "enter")
+	shows(t, m, "🎙️ Dark mode was the plan.", "1 commit hadn't been called when this was drafted, so the verdict leaves it out.", "[a] approve   [e] edit   [r] try again")
+	if strings.Contains(m.View(), "change a call") || strings.Contains(m.View(), "new work:") {
+		t.Errorf("a whistle has no calls and no new work:\n%s", m.View())
+	}
+
+	press(m, "a")
+	shows(t, m, "Posted. markdown and thoughts have it.")
+	if got := f.thoughts.posted(); !strings.HasPrefix(got[len(got)-1], "🎙️ Dark mode was the plan") {
+		t.Errorf("thoughts got %q", got)
+	}
+	if !f.live(t) {
+		t.Error("the whistle ended the thread")
+	}
+}
+
+func TestWhistleBeforeAnyReply(t *testing.T) {
+	f := newFixture(t)
+	f.start(t)
+	m := f.popup(t, Whistle)
+	press(m, "enter")
+	shows(t, m, "no reply has been approved", "Press any key to close.")
+}
+
+func TestWhistleInTheDraftsList(t *testing.T) {
+	f := newFixture(t)
+	f.approved(t)
+	f.now = f.now.Add(time.Minute) // drafts are listed oldest first
+	f.model.script = []string{`{"reply":"We got a pipeline ⚽"}`}
+	if _, err := f.app.Whistle(context.Background(), f.space); err != nil {
+		t.Fatal(err)
+	}
+	m := f.popup(t, Drafts)
+	shows(t, m, "· 1 commit ·", "· final whistle ·")
+	press(m, "down", "enter", "s")
+	shows(t, m, "Skipped. Nothing was posted.", "· 1 commit ·")
+}
+
+func TestWhistleFormSaysWhatDidntGoOut(t *testing.T) {
+	f := newFixture(t)
+	f.thoughts.signedOut = true
+	f.git.commits = append(f.git.commits, engine.Commit{Hash: "a41c9e2", Subject: "add vite build pipeline"})
+	_, _ = f.app.Start(context.Background(), f.space, app.StartRequest{Brief: "Dark mode", Pundit: "sport", Outlets: []string{"markdown", "thoughts"}})
+	shows(t, f.popup(t, Whistle), "1 post didn't reach thoughts yet.")
+}

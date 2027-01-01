@@ -54,7 +54,8 @@ func (a *App) Say(ctx context.Context, sp Space, req SayRequest) (Review, error)
 }
 
 // draft writes a reply to everything since the pundit last spoke and saves it.
-// It replaces any drafts already waiting, since it covers their commits too.
+// It replaces any reply already waiting, since it covers those commits too. A final
+// whistle covers none, so it stays, and goes out of date once this is approved.
 func (a *App) draft(ctx context.Context, sp Space, oneOff string) (Review, error) {
 	t, err := a.Thread(ctx, sp)
 	if err != nil {
@@ -104,7 +105,9 @@ func (a *App) draft(ctx context.Context, sp Space, oneOff string) (Review, error
 	if err != nil {
 		return Review{}, err
 	}
-	if err := a.dropDrafts(ctx, t.ID, d.ID); err != nil {
+	if err := a.dropDrafts(ctx, t.ID, func(old store.Draft) bool {
+		return old.ID == d.ID || old.Entry.Kind == engine.KindWhistle
+	}); err != nil {
 		return Review{}, err
 	}
 	return a.review(t, d), nil
@@ -134,8 +137,19 @@ func (a *App) review(t engine.Thread, d store.Draft) Review {
 	return Review{
 		Draft: d,
 		Score: scoreWith(t, d.Entry.Calls).Line(a.now()),
-		Stale: d.ThreadID != t.ID || d.Batch.From != t.LastHead(),
+		Stale: d.ThreadID != t.ID || d.Batch.From != t.LastHead() || approved(t, d.ID),
 	}
+}
+
+// approved is whether the thread already has the entry a draft became. The head
+// alone can't say, because a final whistle doesn't move it.
+func approved(t engine.Thread, id string) bool {
+	for _, e := range t.Entries {
+		if id != "" && e.DraftID == id {
+			return true
+		}
+	}
+	return false
 }
 
 // Drafts lists the drafts waiting on the Space's thread, oldest first.
@@ -238,16 +252,20 @@ func (a *App) Override(ctx context.Context, sp Space, id, hash string, c engine.
 
 // Retry throws a draft away and writes a fresh one, describe and judge both,
 // asking for the same one-off instruction the draft was. The standing one comes
-// from the thread as always. If that fails the old draft stays.
+// from the thread as always. If that fails the old draft stays. Retrying a final
+// whistle asks for the verdict again.
 func (a *App) Retry(ctx context.Context, sp Space, id string) (Review, error) {
 	_, d, err := a.find(ctx, sp, id)
 	if err != nil {
 		return Review{}, err
 	}
+	if d.Entry.Kind == engine.KindWhistle {
+		return a.Whistle(ctx, sp)
+	}
 	return a.draft(ctx, sp, d.OneOff)
 }
 
-// Skip bins a draft. Its commits aren't called, so the next draft covers them.
+// Skip bins a draft. A reply's commits aren't called, so the next one covers them.
 func (a *App) Skip(ctx context.Context, sp Space, id string) error {
 	t, err := a.shown(ctx, sp)
 	if err != nil {
@@ -275,14 +293,17 @@ func (a *App) Approve(ctx context.Context, sp Space, id string) error {
 			// It was live a moment ago, when the draft was found.
 			return fmt.Errorf("nothing was posted from here: %w", ErrThreadGone)
 		}
-		if t.ID != d.ThreadID || t.LastHead() != d.Batch.From {
+		if t.ID != d.ThreadID || t.LastHead() != d.Batch.From || approved(*t, d.ID) {
 			return ErrStaleDraft
 		}
 		e := d.Entry
-		e.Kind = engine.KindReply
 		e.Text = reply
-		e.Head = d.Batch.To
+		if e.Kind != engine.KindWhistle {
+			e.Kind = engine.KindReply
+			e.Head = d.Batch.To
+		}
 		e.At = a.now()
+		e.DraftID = d.ID
 		e.Refs = nil
 		return t.AddReply(e)
 	})
@@ -295,14 +316,15 @@ func (a *App) Approve(ctx context.Context, sp Space, id string) error {
 	return a.post(ctx, sp, d.ThreadID)
 }
 
-// dropDrafts deletes a thread's waiting drafts, all but keep.
-func (a *App) dropDrafts(ctx context.Context, threadID, keep string) error {
+// dropDrafts deletes a thread's waiting drafts, all but those keep picks. A nil
+// keep deletes them all.
+func (a *App) dropDrafts(ctx context.Context, threadID string, keep func(store.Draft) bool) error {
 	ds, err := a.Store.Drafts(ctx, threadID)
 	if err != nil {
 		return err
 	}
 	for _, d := range ds {
-		if d.ID == keep {
+		if keep != nil && keep(d) {
 			continue
 		}
 		if err := a.Store.DeleteDraft(ctx, threadID, d.ID); err != nil {

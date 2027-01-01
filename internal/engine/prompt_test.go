@@ -40,6 +40,10 @@ func (f promptFixture) judge() JudgeInput {
 	}
 }
 
+func (f promptFixture) whistle() WhistleInput {
+	return WhistleInput{Thread: f.Thread, Pundit: f.Pundit, ScoreLine: f.ScoreLine, Limit: f.Limit, Now: f.Now}
+}
+
 func loadFixture(t *testing.T, path string) promptFixture {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -83,6 +87,7 @@ func TestPromptsGolden(t *testing.T) {
 		prompts := map[string]Prompt{
 			"describe":   DescribePrompt(f.Batch),
 			"judge":      JudgePrompt(f.judge()),
+			"whistle":    WhistlePrompt(f.whistle()),
 			"checkpoint": CheckpointPrompt(f.Thread, f.Pundit, f.Checkpoint, f.Now),
 			"retry":      RetryPrompt(JudgePrompt(f.judge()), "```json\n{\"calls\":[],\"reply\":\"\"}\n```", "the calls are wrong: commit abc1234 has no call"),
 		}
@@ -297,6 +302,87 @@ func TestParseJudge(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("ParseJudge() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWhistlePromptUsesTheLedgerNotTheCommentary(t *testing.T) {
+	f := loadFixtures(t)["rebrief-to-auth"]
+	for i := range promptMaxDriftSubjects {
+		c := CommitCall{Commit: Commit{Hash: "9", Subject: "wander " + string(rune('a'+i))}, Call: CallDrift}
+		f.Thread.Entries[2].Calls = append(f.Thread.Entries[2].Calls, c)
+	}
+	f.Thread.Entries = append(f.Thread.Entries, Entry{Kind: KindWhistle, Text: "an earlier verdict", At: f.Now})
+	u := WhistlePrompt(f.whistle()).User
+	for _, want := range []string{"BRIEF: 🌙 Dark mode", "BRIEF CHANGED", "what happened: Added a settings page and a users table.", "drift: add users table", "and 2 more drift"} {
+		if !strings.Contains(u, want) {
+			t.Errorf("the prompt doesn't have %q:\n%s", want, u)
+		}
+	}
+	for _, not := range []string{"This is drifting towards accounts", "an earlier verdict", "A settings page isn't part"} {
+		if strings.Contains(u, not) {
+			t.Errorf("the prompt has the pundit's own commentary %q", not)
+		}
+	}
+}
+
+func TestWhistlePromptNamesAFewDriftCommits(t *testing.T) {
+	th := Thread{Entries: []Entry{{Kind: KindBrief, Text: "dark mode"}, {Kind: KindReply, Description: "things"}}}
+	for i := range promptMaxDriftSubjects + 2 {
+		th.Entries[1].Calls = append(th.Entries[1].Calls, CommitCall{Commit: Commit{Subject: "wander " + string(rune('a'+i))}, Call: CallDrift})
+	}
+	u := WhistlePrompt(WhistleInput{Thread: th}).User
+	if n := strings.Count(u, "drift: wander"); n != promptMaxDriftSubjects || !strings.Contains(u, "and 2 more drift") {
+		t.Errorf("%d drift commits named, want %d and a count of the rest:\n%s", n, promptMaxDriftSubjects, u)
+	}
+}
+
+func TestWhistlePromptShortensALongThread(t *testing.T) {
+	th := Thread{Entries: []Entry{{Kind: KindBrief, Text: "dark mode"}}}
+	for i := range promptMaxLedgerSteps + 3 {
+		th.Entries = append(th.Entries, Entry{Kind: KindReply, Description: "step " + string(rune('a'+i)) + ".",
+			Calls: []CommitCall{{Commit: Commit{Subject: "x"}, Call: CallFor}}})
+	}
+	u := WhistlePrompt(WhistleInput{Thread: th}).User
+	if short, full := strings.Count(u, "earlier work, calls only: 1 for"), strings.Count(u, "what happened: step"); short != 3 || full != promptMaxLedgerSteps {
+		t.Errorf("%d steps shortened and %d described, want 3 and %d", short, full, promptMaxLedgerSteps)
+	}
+	if strings.Contains(u, "step c.") || !strings.Contains(u, "step d.") || !strings.Contains(u, "BRIEF: dark mode") {
+		t.Errorf("the brief and the latest steps should be the ones kept:\n%s", u)
+	}
+}
+
+func TestJudgePromptShowsAnEarlierWhistle(t *testing.T) {
+	f := loadFixtures(t)["rebrief-to-auth"]
+	f.Thread.Entries = append(f.Thread.Entries, Entry{Kind: KindWhistle, Text: "They parted early", At: f.Now})
+	if u := JudgePrompt(f.judge()).User; !strings.Contains(u, "verdict so far: They parted early") {
+		t.Errorf("the judge prompt leaves the whistle out:\n%s", u)
+	}
+}
+
+func TestParseWhistle(t *testing.T) {
+	tests := []struct {
+		name, raw, want, wantErr string
+	}{
+		{name: "clean JSON", raw: `{"reply":"They parted at kick off"}`, want: "They parted at kick off"},
+		{name: "fenced, with prose round it", raw: "Here:\n```json\n{\"reply\":\"Kept to the brief\"}\n```", want: "Kept to the brief"},
+		{name: "an empty verdict", raw: `{"reply":" "}`, wantErr: "was empty"},
+		{name: "a null verdict", raw: `{"reply":null}`, wantErr: "was empty"},
+		{name: "a verdict that isn't a string", raw: `{"reply":["x"]}`, wantErr: "must be a string"},
+		{name: "no JSON", raw: "Good game.", wantErr: "no complete JSON object"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseWhistle(tt.raw)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("error = %v, want one containing %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil || got != tt.want {
+				t.Errorf("got %q, %v, want %q", got, err, tt.want)
 			}
 		})
 	}

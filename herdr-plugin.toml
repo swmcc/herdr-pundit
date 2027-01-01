@@ -46,6 +46,12 @@ contexts = ["workspace"]
 command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin swmcc.pundit --entrypoint drafts --focus"]
 
 [[actions]]
+id = "whistle"
+title = "Pundit: final whistle"
+contexts = ["workspace"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin swmcc.pundit --entrypoint whistle --focus"]
+
+[[actions]]
 id = "end"
 title = "Pundit: end the thread"
 contexts = ["workspace"]
@@ -90,3 +96,11 @@ placement = "popup"
 width = 90
 height = 28
 command = ["bin/pundit", "popup", "drafts"]
+
+[[panes]]
+id = "whistle"
+title = "🎙️ final whistle"
+placement = "popup"
+width = 90
+height = 28
+command = ["bin/pundit", "popup", "whistle"]

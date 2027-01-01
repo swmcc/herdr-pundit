@@ -143,7 +143,7 @@ func (a *App) post(ctx context.Context, sp Space, id string) error {
 				a.progress("Posting to " + name)
 			}
 			p := outlet.Post{Text: e.Text, Kind: e.Kind, At: e.At, Thread: info}
-			if e.Kind == engine.KindReply {
+			if e.Kind == engine.KindReply || e.Kind == engine.KindWhistle {
 				p.Score = scoreAt(t, i).Line(e.At)
 			}
 			var ref outlet.Ref

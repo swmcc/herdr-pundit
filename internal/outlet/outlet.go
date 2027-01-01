@@ -28,7 +28,8 @@ type Post struct {
 	// Thread is the thread the post belongs to, for outlets that file by thread.
 	Thread ThreadInfo
 	// Score is the drift score line, for outlets that show it beside the post. It's
-	// context, never posted on its own. Empty for anything but a reply.
+	// context, never posted on its own. Empty for anything but a
+	// reply or a final whistle.
 	Score string
 }
 

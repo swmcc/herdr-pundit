@@ -106,6 +106,19 @@ func fixtureDraftNoOneOff() Draft {
 	return d
 }
 
+// fixtureThreadWhistle is a thread with a final whistle, which keeps the draft it was
+// approved from. Threads saved before that still read, as thread_v1.json shows.
+func fixtureThreadWhistle() engine.Thread {
+	return engine.Thread{
+		ID:   "t-0002",
+		Repo: "/Users/swm/Code/swm.cc",
+		Entries: []engine.Entry{
+			{Kind: engine.KindBrief, Text: "🌙 Adding dark mode to swm.cc tonight.", At: t0, Head: "0000aaa"},
+			{Kind: engine.KindWhistle, Text: "🎙️ Dark mode was the plan ⚽", At: t0.Add(time.Hour), Head: "0000aaa", Pundit: "sport", DraftID: "d1e2f3"},
+		},
+	}
+}
+
 // TestFormatIsLocked checks the on-disk format against the fixtures both ways. If
 // it fails because you changed the format on purpose, bump formatVersion, keep
 // reading the old version and add a new fixture beside the old one.
@@ -123,6 +136,13 @@ func TestFormatIsLocked(t *testing.T) {
 			encode:  func() ([]byte, error) { return encodeThread(fixtureThread()) },
 			decode:  func(b []byte) (any, error) { return decodeThread(b) },
 			want:    fixtureThread(),
+		},
+		{
+			name:    "thread with a final whistle",
+			fixture: "thread_v1_whistle.json",
+			encode:  func() ([]byte, error) { return encodeThread(fixtureThreadWhistle()) },
+			decode:  func(b []byte) (any, error) { return decodeThread(b) },
+			want:    fixtureThreadWhistle(),
 		},
 		{
 			name:    "draft",
@@ -171,7 +191,7 @@ func TestFormatCoversEngineTypes(t *testing.T) {
 		want string
 	}{
 		{engine.Thread{}, "ID Repo Space Pundit Outlets Instruction Entries Ended"},
-		{engine.Entry{}, "Kind Text At Head Pundit Calls Description OffBrief Verdict Refs"},
+		{engine.Entry{}, "Kind Text At Head Pundit Calls Description OffBrief Verdict DraftID Refs"},
 		{engine.CommitCall{}, "Commit Call"},
 		{engine.Commit{}, "Hash Subject When"},
 		{engine.FileStat{}, "Path Added Deleted Binary"},

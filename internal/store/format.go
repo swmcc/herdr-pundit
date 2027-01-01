@@ -30,16 +30,19 @@ type threadFile struct {
 }
 
 type entryFile struct {
-	Kind        string            `json:"kind"`
-	Text        string            `json:"text"`
-	At          time.Time         `json:"at"`
-	Head        string            `json:"head,omitempty"`
-	Pundit      string            `json:"pundit,omitempty"`
-	Calls       []callFile        `json:"calls,omitempty"`
-	Description string            `json:"description,omitempty"`
-	OffBrief    bool              `json:"off_brief,omitempty"`
-	Verdict     string            `json:"verdict,omitempty"`
-	Refs        map[string]string `json:"refs,omitempty"`
+	Kind        string     `json:"kind"`
+	Text        string     `json:"text"`
+	At          time.Time  `json:"at"`
+	Head        string     `json:"head,omitempty"`
+	Pundit      string     `json:"pundit,omitempty"`
+	Calls       []callFile `json:"calls,omitempty"`
+	Description string     `json:"description,omitempty"`
+	OffBrief    bool       `json:"off_brief,omitempty"`
+	Verdict     string     `json:"verdict,omitempty"`
+	// DraftID was added without a version bump, like a draft's OneOff: it's optional
+	// and an older pundit ignores it.
+	DraftID string            `json:"draft_id,omitempty"`
+	Refs    map[string]string `json:"refs,omitempty"`
 }
 
 type callFile struct {
@@ -182,6 +185,7 @@ func toEntryFile(e engine.Entry) entryFile {
 		Description: e.Description,
 		OffBrief:    e.OffBrief,
 		Verdict:     e.Verdict,
+		DraftID:     e.DraftID,
 	}
 	for _, c := range e.Calls {
 		f.Calls = append(f.Calls, callFile{Commit: toCommitFile(c.Commit), Call: string(c.Call)})
@@ -202,6 +206,7 @@ func fromEntryFile(f entryFile) engine.Entry {
 		Description: f.Description,
 		OffBrief:    f.OffBrief,
 		Verdict:     f.Verdict,
+		DraftID:     f.DraftID,
 	}
 	for _, c := range f.Calls {
 		e.Calls = append(e.Calls, engine.CommitCall{Commit: fromCommitFile(c.Commit), Call: engine.Call(c.Call)})

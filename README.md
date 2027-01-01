@@ -267,6 +267,12 @@ ollama pull llama3.1:8b
    is posted marked 🔄 and the score starts again. That's the difference between
    a decision and drift: you wrote it down first.
 
+7. When you're done, run **Pundit: final whistle** for a verdict on the whole
+   thread: what was meant, what happened and where they parted. It's written from
+   the ledger, so it covers the replies you've approved and says if newer commits
+   are left out. It's a draft like any other. It doesn't change the score or end
+   the thread, so run **Pundit: end the thread** when you're finished.
+
 To bind the actions to keys:
 
 ```toml
@@ -287,6 +293,7 @@ description = "pundit: have your say"
 | **Pundit: checkpoint** | Post what you're about to do next, in your words |
 | **Pundit: change the brief** | Replace the brief on the record and restart the score |
 | **Pundit: drafts** | Approve, edit, retry or skip waiting drafts |
+| **Pundit: final whistle** | Draft a verdict on the whole thread from its ledger |
 | **Pundit: end the thread** | Stop the thread for this Space |
 
 In v0.1 a Space has at most one thread and a thread belongs to one Space.
@@ -670,7 +677,7 @@ in v0.1 tests the form of a reply. Nothing yet tests whether a call is correct.
 - [x] A `codex-cli` backend, so Codex can judge and be evaluated ([#63](https://github.com/swmcc/herdr-pundit/issues/63))
 - [ ] A support call names the part of the brief it serves ([#36](https://github.com/swmcc/herdr-pundit/issues/36))
 - [x] Merge and squash commits: call the commits inside, not the merge ([#37](https://github.com/swmcc/herdr-pundit/issues/37))
-- [ ] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))
+- [x] **Pundit: final whistle**, a verdict on the brief from the whole ledger ([#38](https://github.com/swmcc/herdr-pundit/issues/38))
 - [ ] ADR: let the pundit read commit bodies, measured with the evals first ([#39](https://github.com/swmcc/herdr-pundit/issues/39))
 - [x] Say plainly that the score depends on how agents commit ([#40](https://github.com/swmcc/herdr-pundit/issues/40))
 - [x] Small local models drop the commit hash from their calls ([#61](https://github.com/swmcc/herdr-pundit/issues/61))

@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"os/exec"
@@ -29,10 +28,11 @@ import (
 // It goes like this, following what the Thoughts server does:
 //
 //  1. Read the site's OAuth metadata from /.well-known/oauth-authorization-server.
-//  2. Listen on 127.0.0.1 on a random port for the answer.
-//  3. Register a public client called herdr-pundit with that exact redirect URI
-//     (RFC 7591). Thoughts matches redirect URIs exactly, port and all, so each
-//     sign in registers afresh.
+//  2. Listen on 127.0.0.1 for the answer, on the port this machine used before or a
+//     random one the first time.
+//  3. Use the client registered with that exact redirect URI. Thoughts matches them
+//     exactly, port and all. If there isn't one, register a public client called
+//     herdr-pundit (RFC 7591) and remember it. See client.go.
 //  4. Open the authorisation page with PKCE (S256) and a random state. You sign
 //     in to Thoughts' admin if you need to and press Allow.
 //  5. Take the code from the redirect, swap it for tokens and save them.
@@ -45,34 +45,18 @@ func (t *Thoughts) SignIn(ctx context.Context) error {
 		return err
 	}
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	c, ln, err := t.client(ctx, meta)
 	if err != nil {
-		return fmt.Errorf("thoughts: listening for the sign in: %w", err)
-	}
-	redirect := "http://" + ln.Addr().String() + "/callback"
-
-	clientID, err := t.register(ctx, meta.RegistrationEndpoint, redirect)
-	if err != nil {
-		ln.Close()
 		return err
 	}
 
 	verifier := randomString()
 	state := randomString()
-	sum := sha256.Sum256([]byte(verifier))
-	auth, err := url.Parse(meta.AuthorizationEndpoint)
+	page, err := authorizeURL(meta.AuthorizationEndpoint, c, verifier, state)
 	if err != nil {
 		ln.Close()
-		return fmt.Errorf("thoughts: the authorisation endpoint: %w", err)
+		return err
 	}
-	q := auth.Query()
-	q.Set("response_type", "code")
-	q.Set("client_id", clientID)
-	q.Set("redirect_uri", redirect)
-	q.Set("code_challenge", base64.RawURLEncoding.EncodeToString(sum[:]))
-	q.Set("code_challenge_method", "S256")
-	q.Set("state", state)
-	auth.RawQuery = q.Encode()
 
 	// The server belongs to SignIn and stops when it returns.
 	answers := make(chan answer, 1)
@@ -80,7 +64,7 @@ func (t *Thoughts) SignIn(ctx context.Context) error {
 	go func() { _ = srv.Serve(ln) }()
 	defer srv.Close()
 
-	if err := t.open(auth.String()); err != nil {
+	if err := t.open(page); err != nil {
 		return fmt.Errorf("thoughts: opening the sign in page: %w", err)
 	}
 
@@ -97,14 +81,14 @@ func (t *Thoughts) SignIn(ctx context.Context) error {
 	tok, err := t.exchange(ctx, meta.TokenEndpoint, url.Values{
 		"grant_type":    {"authorization_code"},
 		"code":          {a.code},
-		"redirect_uri":  {redirect},
-		"client_id":     {clientID},
+		"redirect_uri":  {c.Redirect},
+		"client_id":     {c.ClientID},
 		"code_verifier": {verifier},
 	})
 	if err != nil {
 		return err
 	}
-	tok.ClientID, tok.TokenURL = clientID, meta.TokenEndpoint
+	tok.ClientID, tok.TokenURL = c.ClientID, meta.TokenEndpoint
 
 	// Saved under the refresh lock, so a refresh in flight can't overwrite it.
 	unlock, err := lock(ctx, t.lockDir)
@@ -113,6 +97,27 @@ func (t *Thoughts) SignIn(ctx context.Context) error {
 	}
 	defer unlock()
 	return t.tokens.Save(tok)
+}
+
+// callbackPath is where the sign in comes back to.
+const callbackPath = "/callback"
+
+// authorizeURL is the sign in page for c, with PKCE and a state.
+func authorizeURL(endpoint string, c savedClient, verifier, state string) (string, error) {
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return "", fmt.Errorf("thoughts: the authorisation endpoint: %w", err)
+	}
+	sum := sha256.Sum256([]byte(verifier))
+	q := u.Query()
+	q.Set("response_type", "code")
+	q.Set("client_id", c.ClientID)
+	q.Set("redirect_uri", c.Redirect)
+	q.Set("code_challenge", base64.RawURLEncoding.EncodeToString(sum[:]))
+	q.Set("code_challenge_method", "S256")
+	q.Set("state", state)
+	u.RawQuery = q.Encode()
+	return u.String(), nil
 }
 
 // metadata is the part of RFC 8414 server metadata the sign in needs.
@@ -217,16 +222,19 @@ type answer struct {
 	err  error
 }
 
-// callback handles the redirect back from Thoughts. Only the first answer
-// counts. A wrong state ends the sign in, since it may not be from Thoughts.
+// callback handles the redirect back from Thoughts. Only the first answer with the
+// right state counts. Any other is turned away and the wait goes on: it may not be
+// from Thoughts, or it's from a page an earlier sign in left open on the same port.
 func callback(state string, answers chan<- answer) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /callback", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET "+callbackPath, func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
+		if subtle.ConstantTimeCompare([]byte(q.Get("state")), []byte(state)) != 1 {
+			http.Error(w, "This isn't the sign in the pundit is waiting for. Use the newest sign in page, or close this tab.", http.StatusBadRequest)
+			return
+		}
 		var a answer
 		switch {
-		case subtle.ConstantTimeCompare([]byte(q.Get("state")), []byte(state)) != 1:
-			a.err = errors.New("thoughts: the sign in answer didn't match the request, so it was ignored")
 		case q.Get("error") != "":
 			a.err = fmt.Errorf("thoughts: sign in refused: %s", clip(q.Get("error")))
 		case q.Get("code") == "":

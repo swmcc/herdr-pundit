@@ -1,6 +1,6 @@
 # 0012. Thoughts signs in with OAuth and keeps tokens in the keychain
 
-- **Status:** Accepted
+- **Status:** Superseded by [0017](0017-one-thoughts-client-per-machine.md)
 - **Date:** 2026-12-12
 
 ## Context

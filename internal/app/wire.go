@@ -58,7 +58,7 @@ func New(cfg *config.Config, stateDir string) (*App, error) {
 }
 
 // Outlets builds every outlet the config sets up. Markdown always is. Thoughts
-// is when it has a url, and keeps its refresh lock in stateDir so every pundit
+// is when it has a url, and keeps its refresh lock and client in stateDir so every pundit
 // on the machine shares it.
 func Outlets(cfg *config.Config, stateDir string) (map[string]outlet.Outlet, error) {
 	out := map[string]outlet.Outlet{"markdown": markdown.New(cfg.Markdown.Root)}

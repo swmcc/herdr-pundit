@@ -8,7 +8,7 @@
 // name, herdr-pundit, beside them.
 //
 // Signing in is in signin.go and tokens, the keychain and refreshing under a
-// lock are in token.go. See docs/adr/0012-thoughts-oauth-keychain.md.
+// lock are in token.go. See docs/adr/0017-one-thoughts-client-per-machine.md.
 //
 // Refs look like "thoughts:<id>", where id is the thought's public id.
 package thoughts
@@ -52,7 +52,7 @@ type Config struct {
 	// or http on a loopback address.
 	URL string
 
-	// LockDir is where the refresh lock file lives, normally the plugin's state
+	// LockDir is where the refresh lock and the remembered client live, normally the plugin's state
 	// directory. Every pundit on the machine must use the same one.
 	LockDir string
 

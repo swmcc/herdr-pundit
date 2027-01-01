@@ -26,6 +26,7 @@ internal/outlet/       the Outlet interface, outlettest and each outlet
 internal/backend/      the Backend interface, backendtest and each backend
 internal/config/       pundit.toml, pundits and the built-ins
 internal/gitlog/       commits and diff stats since a ref
+internal/github/       briefs to start from, through the gh command
 internal/store/        thread state and drafts on disk
 internal/herdr/        what herdr passes us: the Space and the directories
 internal/app/          the glue: draft, approve, post. Calls everything else

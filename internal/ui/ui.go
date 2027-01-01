@@ -18,6 +18,7 @@ import (
 
 	"github.com/swmcc/herdr-pundit/internal/app"
 	"github.com/swmcc/herdr-pundit/internal/engine"
+	"github.com/swmcc/herdr-pundit/internal/github"
 )
 
 // The popups, by their entrypoint in herdr-plugin.toml.
@@ -104,6 +105,11 @@ type (
 		err  error
 	}
 	signedInMsg struct{ err error }
+	// briefsMsg is what GitHub had to start a brief from.
+	briefsMsg struct {
+		briefs []github.Suggestion
+		err    error
+	}
 	// opMsg is the result of work, tagged with the op that started it.
 	opMsg struct {
 		op  int
@@ -148,6 +154,11 @@ type Model struct {
 	picked    map[string]bool
 	outletIdx int
 	focus     int
+
+	// Briefs from GitHub, for start and rebrief. The last is what you'd typed, so
+	// going round them never loses it. briefIdx is the one in the field.
+	briefs   []github.Suggestion
+	briefIdx int
 
 	// The say form.
 	instr    input
@@ -427,6 +438,25 @@ func (m *Model) result(msg tea.Msg) tea.Cmd {
 		}
 		m.screen, m.final = scrCleared, msg.done
 		m.status, m.preview, m.scroll = app.Status{}, app.Preview{}, 0
+	case briefsMsg:
+		if m.busy == "" {
+			// Esc got in first. It mustn't land on top of what's being typed.
+			return nil
+		}
+		m.idle()
+		if cancelled(msg.err) {
+			return nil
+		}
+		if msg.err != nil {
+			m.err = msg.err
+			return nil
+		}
+		m.briefs = msg.briefs
+		if typed := m.briefField().String(); strings.TrimSpace(typed) != "" {
+			m.briefs = append(slices.Clone(m.briefs), github.Suggestion{Source: "what you typed", Text: typed})
+		}
+		m.briefIdx = -1
+		m.nextBrief()
 	case signedInMsg:
 		m.idle()
 		if cancelled(msg.err) {
@@ -515,6 +545,17 @@ func (m *Model) formKey(k tea.KeyMsg) tea.Cmd {
 	case tea.KeyEnter:
 		return m.submit()
 	}
+	if k.Type == tea.KeyCtrlG && (m.kind == Start || m.kind == Rebrief) {
+		if len(m.briefs) > 0 {
+			m.nextBrief()
+			return nil
+		}
+		a, sp := m.app, m.space
+		return m.run("Looking for the branch's issue and pull request", func(ctx context.Context) tea.Msg {
+			bs, err := a.SuggestBriefs(ctx, sp)
+			return briefsMsg{briefs: bs, err: err}
+		})
+	}
 	switch m.kind {
 	case Start:
 		return m.startKey(k)
@@ -536,6 +577,38 @@ func (m *Model) formKey(k tea.KeyMsg) tea.Cmd {
 		m.text.key(k)
 	}
 	return nil
+}
+
+// briefField is where a brief is typed on this popup.
+func (m *Model) briefField() *input {
+	if m.kind == Rebrief {
+		return &m.text
+	}
+	return &m.brief
+}
+
+// nextBrief puts the next suggestion in the field. An edit to the one before is
+// kept, so coming round to it again brings the edit back.
+func (m *Model) nextBrief() {
+	f := m.briefField()
+	if m.briefIdx >= 0 {
+		m.briefs[m.briefIdx].Text = f.String()
+	}
+	m.briefIdx = (m.briefIdx + 1) % len(m.briefs)
+	f.set(m.briefs[m.briefIdx].Text)
+	m.focus = 0
+}
+
+// briefSource says where the brief in the field came from, once one has been taken.
+func (m *Model) briefSource() string {
+	if len(m.briefs) == 0 {
+		return ""
+	}
+	s := "From " + m.briefs[m.briefIdx].Source + ". Edit it as you like."
+	if len(m.briefs) > 1 {
+		s += fmt.Sprintf(" Ctrl-G for the next (%d of %d).", m.briefIdx+1, len(m.briefs))
+	}
+	return m.wrap(faint.Render(s)) + "\n"
 }
 
 func (m *Model) startKey(k tea.KeyMsg) tea.Cmd {
@@ -953,13 +1026,13 @@ func (m *Model) keys() string {
 	case scrForm:
 		switch m.kind {
 		case Start:
-			return "[tab] next   [↑↓] pundit   [space] outlet   [enter] start   [esc] close"
+			return "[tab] next   [↑↓] pundit   [space] outlet   [ctrl+g] brief from GitHub   [enter] start   [esc] close"
 		case Say:
 			return "[tab] next   [↑↓] applies   [enter] draft   [esc] close"
 		case Checkpoint:
 			return "[enter] check it and post   [esc] close"
 		case Rebrief:
-			return "[enter] post the new brief   [esc] close"
+			return "[ctrl+g] brief from GitHub   [enter] post the new brief   [esc] close"
 		case Whistle:
 			return "[enter] draft the verdict   [esc] close"
 		}
@@ -1028,7 +1101,7 @@ func (m *Model) formView() string {
 			}
 			b.WriteString("\n" + count)
 		}
-		b.WriteString("\n\n")
+		b.WriteString("\n" + m.briefSource() + "\n")
 		b.WriteString(m.label("Pundit:", m.focus == 1))
 		b.WriteString("\n")
 		for i, p := range m.pundits {
@@ -1087,7 +1160,7 @@ func (m *Model) formView() string {
 		b.WriteString(m.label(label, true))
 		b.WriteString("\n")
 		b.WriteString(m.text.view(m.width, true))
-		b.WriteString("\n")
+		b.WriteString("\n" + m.briefSource())
 		if m.kind == Rebrief {
 			b.WriteString("\n" + faint.Render("The old brief stays in the thread. This one is posted marked 🔄 and the score starts again.") + "\n")
 		}

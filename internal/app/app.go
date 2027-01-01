@@ -22,6 +22,7 @@ import (
 	"github.com/swmcc/herdr-pundit/internal/backend"
 	"github.com/swmcc/herdr-pundit/internal/config"
 	"github.com/swmcc/herdr-pundit/internal/engine"
+	"github.com/swmcc/herdr-pundit/internal/github"
 	"github.com/swmcc/herdr-pundit/internal/gitlog"
 	"github.com/swmcc/herdr-pundit/internal/outlet"
 	"github.com/swmcc/herdr-pundit/internal/store"
@@ -87,6 +88,8 @@ type App struct {
 	Outlets map[string]outlet.Outlet
 	// Backend makes the backend a model runs on.
 	Backend func(config.Model) (backend.Backend, error)
+	// Briefs finds briefs to start from on GitHub, best first.
+	Briefs func(ctx context.Context, dir string) ([]github.Suggestion, error)
 	// Now is the clock.
 	Now func() time.Time
 	// Progress, if set, hears what a slow step is doing, for a popup's spinner.

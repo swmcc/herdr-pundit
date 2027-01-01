@@ -178,6 +178,14 @@ ollama pull llama3.1:8b
 
    The brief is posted as the root of the thread, in your words.
 
+   If you've written it down already, press Ctrl-G to start from the issue or pull
+   request the branch is for. It uses GitHub's [`gh`](https://cli.github.com)
+   command, so that needs to be installed and signed in. A linked issue comes
+   first, or the one the branch is named after (`43-brief-from-pr`), then the pull
+   request. Each press offers the next, and what you'd typed is the last. Edit it
+   as you like: nothing's posted until you press Enter. It works the same in
+   **Pundit: change the brief**.
+
    If the Space already has a live thread, the popup shows what the pundit has
    recorded instead: the brief and any new briefs, checkpoints and replies in
    order with their times and calls, the score, the ledger, how many drafts are
@@ -574,6 +582,7 @@ internal/backend/openai/
 internal/backend/claudecli/
 internal/backend/codexcli/
 internal/config/       pundit.toml, pundits and the built-ins
+internal/github/       briefs to start from, through the gh command
 internal/herdr/        what herdr passes actions and popups: the Space and directories
 internal/ui/           the popups, thin over internal/app
 internal/gitlog/       commits and diff stats since a ref
@@ -691,7 +700,7 @@ No new outlets until the eval set exists.
 - [ ] Auto mode: a draft each time an agent in the Space finishes, with a rate
   limit. Only once the evals say the default model agrees with people often enough ([#41](https://github.com/swmcc/herdr-pundit/issues/41))
 - [ ] The pundit outside herdr: a `pundit` CLI and a git hook ([#42](https://github.com/swmcc/herdr-pundit/issues/42))
-- [ ] Take the brief from the pull request or issue ([#43](https://github.com/swmcc/herdr-pundit/issues/43))
+- [x] Take the brief from the pull request or issue ([#43](https://github.com/swmcc/herdr-pundit/issues/43))
 - [ ] One thread across several Spaces, with a branch per Space
 - [ ] A pundit per Space, so a thread can have a commentary team
 - [ ] A drift score per Space when one brief spans several agents

@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -74,6 +75,9 @@ type Model struct {
 	BaseURL string
 	// Model is the model's own name, like "llama3.1:8b".
 	Model string
+	// Reasoning is how hard a model that thinks first should think, like "none".
+	// Empty leaves it to the model. Only the openai backend uses it.
+	Reasoning string
 	// APIKeyEnv names the environment variable holding the key, if there is one.
 	APIKeyEnv string
 	// APIKey is read from APIKeyEnv at load time. It's never in the file.
@@ -185,6 +189,7 @@ type fileModel struct {
 	Backend   string `toml:"backend"`
 	BaseURL   string `toml:"base_url"`
 	Model     string `toml:"model"`
+	Reasoning string `toml:"reasoning"`
 	APIKeyEnv string `toml:"api_key_env"`
 }
 
@@ -247,6 +252,9 @@ func Load(fsys fs.FS, getenv func(string) string) (*Config, error) {
 	return &cfg, nil
 }
 
+// reasonings are the values of reasoning, as the OpenAI API names them.
+var reasonings = []string{"none", "minimal", "low", "medium", "high"}
+
 // apply lays pundit.toml over the defaults. A model with the same name as a
 // default replaces it, so the built-in pundits always have "claude" to run on.
 func apply(cfg *Config, data []byte) error {
@@ -255,7 +263,7 @@ func apply(cfg *Config, data []byte) error {
 		return err
 	}
 	for name, fm := range f.Models {
-		m := Model{Name: name, Backend: fm.Backend, BaseURL: fm.BaseURL, Model: fm.Model, APIKeyEnv: fm.APIKeyEnv}
+		m := Model{Name: name, Backend: fm.Backend, BaseURL: fm.BaseURL, Model: fm.Model, Reasoning: fm.Reasoning, APIKeyEnv: fm.APIKeyEnv}
 		if err := validateModel(m); err != nil {
 			return err
 		}
@@ -334,9 +342,15 @@ func validateModel(m Model) error {
 		if m.Model == "" {
 			return fmt.Errorf("%s: the openai backend needs a model", where)
 		}
+		if m.Reasoning != "" && !slices.Contains(reasonings, m.Reasoning) {
+			return fmt.Errorf("%s: reasoning %q isn't one of %s", where, m.Reasoning, strings.Join(reasonings, ", "))
+		}
 	case BackendClaudeCLI, BackendCodexCLI:
 		if m.BaseURL != "" {
 			return fmt.Errorf("%s: the %s backend doesn't take a base_url", where, m.Backend)
+		}
+		if m.Reasoning != "" {
+			return fmt.Errorf("%s: the %s backend doesn't take reasoning", where, m.Backend)
 		}
 	case "":
 		return fmt.Errorf("%s: backend is missing (%s)", where, backendNames)

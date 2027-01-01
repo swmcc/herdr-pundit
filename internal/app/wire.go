@@ -79,7 +79,7 @@ func NewBackend(m config.Model) (backend.Backend, error) {
 	}
 	switch m.Backend {
 	case config.BackendOpenAI:
-		return openai.New(openai.Config{BaseURL: m.BaseURL, Model: m.Model, APIKey: m.APIKey.Reveal()})
+		return openai.New(openai.Config{BaseURL: m.BaseURL, Model: m.Model, Reasoning: m.Reasoning, APIKey: m.APIKey.Reveal()})
 	case config.BackendClaudeCLI:
 		return claudecli.New(claudecli.Config{Model: m.Model}), nil
 	case config.BackendCodexCLI:

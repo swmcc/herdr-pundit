@@ -424,6 +424,18 @@ base_url = "http://localhost:11434/v1"    # Ollama
 model    = "llama3.1:8b"
 ```
 
+Some local models, like gemma4, think before they answer and can use up the whole
+reply doing it. Turn that off with `reasoning`. Leave it out for models that don't
+think, because some servers refuse it:
+
+```toml
+[models.local]
+backend   = "openai"
+base_url  = "http://localhost:11434/v1"
+model     = "gemma4:26b"
+reasoning = "none"                        # or minimal, low, medium or high
+```
+
 To run a built-in pundit locally instead, copy it into your `pundits/` folder with
 `model = "local"`, or redefine `[models.claude]` to point at something else. The
 default will change back to local when the evals say a local model is good enough

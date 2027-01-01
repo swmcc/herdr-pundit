@@ -25,6 +25,9 @@ import (
 // ErrNotRepo is returned when the directory isn't inside a git repository.
 var ErrNotRepo = errors.New("not a git repository")
 
+// ErrNoWorkTree is returned inside a bare repository or a .git directory.
+var ErrNoWorkTree = errors.New("in a git repository, but not in its files")
+
 // ErrNoCommits is returned for a repository with nothing committed yet.
 var ErrNoCommits = errors.New("the repository has no commits yet")
 
@@ -57,6 +60,22 @@ func Head(ctx context.Context, dir string) (string, error) {
 		return "", fmt.Errorf("reading HEAD in %s: %w", dir, err)
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+// Top is the top directory of the repository dir is in.
+func Top(ctx context.Context, dir string) (string, error) {
+	if err := checkRepo(ctx, dir); err != nil {
+		return "", err
+	}
+	out, err := git(ctx, dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && ctx.Err() == nil {
+			return "", fmt.Errorf("%s: %w", dir, ErrNoWorkTree)
+		}
+		return "", fmt.Errorf("finding the top of the repository around %s: %w", dir, err)
+	}
+	return strings.TrimSuffix(string(out), "\n"), nil
 }
 
 // Branch is the name of the branch checked out in dir, or "" if HEAD isn't on one.
@@ -254,6 +273,11 @@ func emptyTree(ctx context.Context, dir string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// waitDelay is how long git's own children, like a fetch in a partial clone, get to
+// let go of its output once git is done or cancelled. Without it they could hold up
+// a popup or a git hook for as long as they liked.
+const waitDelay = time.Second
+
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
 	return run(gitCommand(ctx, dir, args...))
 }
@@ -271,6 +295,7 @@ func gitCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	}
 	cmd := exec.CommandContext(ctx, "git", append(base, args...)...)
 	cmd.Env = append(Env(os.Environ()), "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0")
+	cmd.WaitDelay = waitDelay
 	return cmd
 }
 

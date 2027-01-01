@@ -23,7 +23,7 @@ const (
 
 // ErrOutsideHerdr means the pundit was run without herdr's variables, most
 // likely straight from a shell.
-var ErrOutsideHerdr = errors.New("this runs inside herdr, from the Pundit actions (try `pundit dev draft` to test outside it)")
+var ErrOutsideHerdr = errors.New("this runs inside herdr, from the Pundit actions (in a terminal, leave out popup: `pundit start`)")
 
 // Space is the herdr Space an action or popup was run in.
 type Space struct {

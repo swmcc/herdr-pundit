@@ -292,6 +292,43 @@ command = "swmcc.pundit.say"
 description = "pundit: have your say"
 ```
 
+## Outside herdr
+
+The same popups run in a terminal, for the git repository you're in:
+
+```bash
+go install github.com/swmcc/herdr-pundit/cmd/pundit@latest
+
+pundit start        # then say, checkpoint, rebrief, drafts and whistle
+pundit status       # the score and what's waiting
+pundit end
+```
+
+If you use the herdr plugin too, they share threads and config, as long as the
+Space's directory is the top of the repository. Start the thread in either one. Without it, threads are kept in
+`~/.local/state/pundit` and config is in `~/.config/pundit` (or under
+`XDG_STATE_HOME` and `XDG_CONFIG_HOME`). If you add the plugin later it starts with
+its own, so end any live thread first.
+
+To see the score each time you commit, save this as `post-commit` in the directory
+`git rev-parse --git-path hooks` prints, and make it executable. It works as
+`pre-push` too:
+
+```sh
+#!/bin/sh
+pundit status --hook >&2 || true
+```
+
+```
+🎙️ swm.cc · Adding dark mode to swm.cc tonight.
+   BRIEF 0-2 DRIFT · 25'
+   3 new commits the pundit hasn't called.
+```
+
+The hook only counts. It never asks a model, drafts or posts, and it's silent when
+there's no thread. Keep the `|| true`: without it, git refuses to push whenever it
+can't find `pundit`.
+
 ## Actions
 
 | Action | What it does |
@@ -699,7 +736,7 @@ No new outlets until the eval set exists.
 - [ ] Prove `pane.agent_status_changed` can trigger a plugin `[[events]]` command
 - [ ] Auto mode: a draft each time an agent in the Space finishes, with a rate
   limit. Only once the evals say the default model agrees with people often enough ([#41](https://github.com/swmcc/herdr-pundit/issues/41))
-- [ ] The pundit outside herdr: a `pundit` CLI and a git hook ([#42](https://github.com/swmcc/herdr-pundit/issues/42))
+- [x] The pundit outside herdr: a `pundit` CLI and a git hook ([#42](https://github.com/swmcc/herdr-pundit/issues/42))
 - [x] Take the brief from the pull request or issue ([#43](https://github.com/swmcc/herdr-pundit/issues/43))
 - [ ] One thread across several Spaces, with a branch per Space
 - [ ] A pundit per Space, so a thread can have a commentary team

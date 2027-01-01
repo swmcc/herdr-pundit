@@ -85,10 +85,12 @@ it's not for publishing until they all are.
 ```sh
 make eval                          # Claude, the default
 make eval MODEL=local RUNS=3       # llama3.1:8b, each case three times
+make eval MODEL=local MODEL_NAME=gemma4:26b REASONING=none
 ./bin/pundit dev eval --only wander --model local   # just the wandering cases
 ```
 
-It runs the real describe and judge steps, the retry and the reply rules, as the
+It runs the real describe and judge steps, the retry and the reply rules, and asks for
+a verdict on each checkpoint first, as posting one does. It judges as the
 serious pundit with Markdown's limits so reply length doesn't get in the way. The
 report is Markdown, ready to paste below.
 
@@ -97,11 +99,12 @@ report is Markdown, ready to paste below.
 `make eval MODEL=<name>` runs every case through the real describe and judge prompts
 against a configured model and reports:
 
-- **Cohen's kappa**: agreement corrected for chance. Raw agreement flatters a judge
+- **Cohen's kappa**: agreement corrected for chance, over the commits that got a
+  call. Raw agreement flatters a judge
   that calls almost everything `for` when almost everything is.
 - agreement with the labels, over the commits that got a call and over all of them
 - **drift recall** (how much drift was caught) and **drift precision** (how many
-  drift calls were right)
+  drift calls were right). Drift in a run with no calls counts as missed
 - a confusion matrix, especially **for or support where a person said drift**
 - agreement per kind
 - answers on the first try and after the retry, calls with no draft and runs with
@@ -112,6 +115,14 @@ well but writes badly isn't marked down for the wrong thing.
 
 It runs against llama3.1:8b and Claude, and the results go here, dated, with the
 model and prompt version.
+
+Three limits worth knowing. The numbers are for the serious pundit, and the default is
+sport, whose voice is in the same prompt. Every case is a thread's first batch, so
+nothing measures a judge with a score and earlier replies in front of it. And three
+runs of a case aren't three cases: they show how steady a model is, not how right.
+
+`make eval` exits with an error when it can't measure, not when a model misses the
+bar. A run that was stopped or used `--only` isn't held to the bar at all.
 
 ## What it decides
 

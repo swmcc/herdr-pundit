@@ -7,6 +7,7 @@
 //	pundit end
 //	pundit popup <name>
 //	pundit dev draft --repo <dir> --brief "..."
+//	pundit dev eval --model <name>
 //	pundit version
 package main
 
@@ -44,6 +45,8 @@ The rest:
   pundit popup <name>   a popup, as herdr opens it
   pundit dev draft --repo <dir> --brief "..."
                         try a pundit or a model, saving and posting nothing
+  pundit dev eval --model <name>
+                        score a model against the labelled cases, from a checkout
   pundit version`
 
 func main() {

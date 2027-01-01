@@ -60,7 +60,8 @@ type Stat struct {
 	Binary  bool   `toml:"binary"`
 }
 
-var hashRE = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
+// hashRE takes a commit unpacked from a squash too, like a41c9e2.1 (ADR 0016).
+var hashRE = regexp.MustCompile(`^[0-9a-f]{7,40}(\.[0-9]+)?$`)
 
 // Load reads every .toml case in dir, sorted by name. A case that doesn't parse or
 // doesn't make sense is an error naming the file, so a typo can't quietly drop a
@@ -130,6 +131,9 @@ func (c Case) validate() error {
 	if strings.TrimSpace(c.Brief) == "" {
 		return errors.New("there's no brief")
 	}
+	if strings.TrimSpace(c.Source) == "" {
+		return errors.New("there's no source")
+	}
 	if len(c.Commits) == 0 {
 		return errors.New("there are no commits")
 	}
@@ -147,7 +151,7 @@ func (c Case) validate() error {
 			return fmt.Errorf("commit %q isn't a hash", l.Hash)
 		}
 		for h := range seen {
-			if strings.HasPrefix(h, l.Hash) || strings.HasPrefix(l.Hash, h) {
+			if clash(h, l.Hash) {
 				return fmt.Errorf("commits %s and %s can't be told apart", h, l.Hash)
 			}
 		}
@@ -176,6 +180,14 @@ func (c Case) validate() error {
 	return nil
 }
 
+// clash is whether two hashes could be taken for each other: the same, or one the
+// start of the other. Commits from one squash only differ after the dot.
+func clash(a, b string) bool {
+	ha, na, _ := strings.Cut(a, ".")
+	hb, nb, _ := strings.Cut(b, ".")
+	return (strings.HasPrefix(ha, hb) || strings.HasPrefix(hb, ha)) && (na == nb || na == "" || nb == "")
+}
+
 func validKind(k string) bool {
 	for _, want := range Kinds {
 		if k == want {
@@ -189,20 +201,14 @@ func validKind(k string) bool {
 // has to be consistent.
 const base = "0000000"
 
-// Thread is the thread a case's batch is judged in: the brief written at start,
-// then each step a minute apart.
-func (c Case) Thread(start time.Time) (engine.Thread, error) {
+// Thread is the thread a case's batch is judged in: the brief written at start, then
+// each step a minute apart. add puts a step in the thread, because what a checkpoint
+// leaves there includes the pundit's own verdict on it.
+func (c Case) Thread(start time.Time, add func(t *engine.Thread, s Step, head string, at time.Time) error) (engine.Thread, error) {
 	t := engine.NewThread("eval-"+c.Name, "", c.Name, "", nil, c.Brief, base, start)
 	for i, s := range c.Steps {
-		at := start.Add(time.Duration(i+1) * time.Minute)
-		var err error
-		if s.Kind == string(engine.KindRebrief) {
-			_, err = t.Rebrief(s.Text, base, at)
-		} else {
-			_, err = t.Checkpoint(s.Text, base, at)
-		}
-		if err != nil {
-			return engine.Thread{}, fmt.Errorf("case %s: %w", c.Name, err)
+		if err := add(&t, s, base, start.Add(time.Duration(i+1)*time.Minute)); err != nil {
+			return engine.Thread{}, fmt.Errorf("case %s, step %d: %w", c.Name, i+1, err)
 		}
 	}
 	return t, nil

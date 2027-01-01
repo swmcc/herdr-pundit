@@ -20,8 +20,8 @@ import (
 
 // evalOptions are dev eval's flags.
 type evalOptions struct {
-	cases, pundit, model, modelName, outlets, only, config, title string
-	runs, jobs                                                    int
+	cases, pundit, model, modelName, reasoning, outlets, only, config, title string
+	runs, jobs                                                               int
 }
 
 // devEval runs every labelled case through the real pipeline and prints how often
@@ -34,6 +34,7 @@ func devEval(args []string, getenv func(string) string, stdout, stderr io.Writer
 	fs.StringVar(&o.pundit, "pundit", "serious", "the pundit to judge as")
 	fs.StringVar(&o.model, "model", "", "a [models] name to use instead of the pundit's own")
 	fs.StringVar(&o.modelName, "model-name", "", "override that model's own name, like haiku or llama3.2")
+	fs.StringVar(&o.reasoning, "reasoning", "", "override that model's reasoning, like none for gemma4")
 	fs.StringVar(&o.outlets, "outlets", "markdown", "the outlets whose limits the reply must fit")
 	fs.StringVar(&o.only, "only", "", "run only the cases whose name has this in it")
 	fs.StringVar(&o.config, "config", getenv(herdrConfigEnv), "the config directory with pundit.toml")
@@ -58,11 +59,11 @@ func devEval(args []string, getenv func(string) string, stdout, stderr io.Writer
 }
 
 func runEval(ctx context.Context, o evalOptions, getenv func(string) string, stdout, stderr io.Writer) error {
-	cfg, p, model, be, err := devSetup(o.config, o.pundit, o.model, o.modelName, getenv)
+	cfg, p, model, be, err := devSetup(o.config, o.pundit, o.model, o.modelName, o.reasoning, getenv)
 	if err != nil {
 		return err
 	}
-	_, limits, err := devOutlets(o.outlets)
+	names, limits, err := devOutlets(o.outlets)
 	if err != nil {
 		return err
 	}
@@ -105,6 +106,7 @@ func runEval(ctx context.Context, o evalOptions, getenv func(string) string, std
 			defer wg.Done()
 			for j := range jobs {
 				out, err := evalCase(ctx, a, p, be, limits, j.c, start)
+				out.Run = j.run
 				if ctx.Err() != nil {
 					// Stopped part way: this run says nothing about the model.
 					continue
@@ -142,14 +144,22 @@ feed:
 		if len(outcomes) == 0 {
 			return ctx.Err()
 		}
-		title += fmt.Sprintf(" (stopped after %d of %d runs)", len(outcomes), total)
 	}
 	r := eval.Score(outcomes)
+	r.Setup = fmt.Sprintf("Judged as the %s pundit, with replies held to %s. Prompts from pundit %s.", p.Name, strings.Join(names, " and "), version)
+	var partial []string
+	if o.only != "" {
+		partial = append(partial, fmt.Sprintf("only cases with %q in the name", o.only))
+	}
+	if stopped {
+		partial = append(partial, fmt.Sprintf("stopped after %d of %d runs", len(outcomes), total))
+	}
+	r.Partial = strings.Join(partial, ", ")
 	fmt.Fprint(stdout, r.Markdown(title, bar))
 	switch {
 	case stopped:
 		return ctx.Err()
-	case r.NoCalls() == 1:
+	case r.NoCalls().Rate() == 1:
 		return errors.New("no run came back with any calls, so there's nothing to measure. The progress lines above say why")
 	}
 	return nil
@@ -159,9 +169,12 @@ feed:
 // why there were no calls or no draft, for the progress line.
 func evalCase(ctx context.Context, a *app.App, p engine.Pundit, be backend.Backend, limits []engine.Limits, c *eval.Case, start time.Time) (eval.Outcome, error) {
 	out := eval.Outcome{Case: c}
-	t, err := c.Thread(start)
+	t, err := c.Thread(start, func(t *engine.Thread, s eval.Step, head string, at time.Time) error {
+		return a.Replay(ctx, t, p, be, engine.Kind(s.Kind), s.Text, head, at)
+	})
 	if err != nil {
-		out.Failed = "bad case"
+		// Load has checked the steps, so it's the model that let a checkpoint down.
+		out.Failed = "model error"
 		return out, err
 	}
 	g, err := a.Generate(ctx, app.Request{Thread: t, Pundit: p, Backend: be, Batch: c.Batch(start), Limits: limits})

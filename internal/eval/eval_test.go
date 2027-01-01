@@ -1,7 +1,10 @@
 package eval
 
 import (
+	"fmt"
 	"math"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -63,6 +66,8 @@ func TestParseRefuses(t *testing.T) {
 		{"one hash the start of another", `hash = "b2c3d4e"`, `hash = "a1b2c3d4"`, "can't be told apart"},
 		{"a stat with no path", `path = "toggle.go"`, `path = ""`, "no path"},
 		{"a negative stat", `added = 10`, `added = -1`, "negative"},
+		{"no source", `source = "made up"`, `source = ""`, "no source"},
+		{"a whole squash and one of its commits", `hash = "b2c3d4e"`, `hash = "a1b2c3d.1"`, "can't be told apart"},
 		{"no reason", `reason = "it's the brief"`, `reason = ""`, "no reason"},
 		{"a step that isn't one", `kind = "checkpoint"`, `kind = "reply"`, "isn't checkpoint or rebrief"},
 	}
@@ -102,7 +107,10 @@ func TestLoad(t *testing.T) {
 func TestThreadAndBatch(t *testing.T) {
 	c, _ := Parse([]byte(strings.Replace(good, `kind = "checkpoint"`, `kind = "rebrief"`, 1)), "x")
 	start := time.Date(2026, 12, 13, 9, 0, 0, 0, time.UTC)
-	th, err := c.Thread(start)
+	th, err := c.Thread(start, func(t *engine.Thread, s Step, head string, at time.Time) error {
+		_, err := t.Rebrief(s.Text, head, at)
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,14 +227,21 @@ func TestDriftRecallAndPrecision(t *testing.T) {
 	f, s, d := engine.CallFor, engine.CallSupport, engine.CallDrift
 	// Four drift: three caught, one let off as support. One for called drift.
 	m := Matrix{d: {d: 3, s: 1}, f: {f: 4, d: 1}, s: {s: 2}}
-	if got := m.Recall(d); got != 0.75 {
-		t.Errorf("recall = %v, want 0.75", got)
+	if got := m.Recall(d); got != (Share{3, 4}) {
+		t.Errorf("recall = %v, want 3 of 4", got)
 	}
-	if got := m.Precision(d); got != 0.75 {
-		t.Errorf("precision = %v, want 0.75", got)
+	if got := m.Precision(d); got != (Share{3, 4}) {
+		t.Errorf("precision = %v, want 3 of 4", got)
 	}
-	if got := (Matrix{f: {f: 1}}).Recall(d); !math.IsNaN(got) {
-		t.Errorf("recall with no drift = %v, want NaN", got)
+	m[d][None] = 2
+	if got := m.Recall(d); got != (Share{3, 6}) {
+		t.Errorf("recall = %v, want drift that got no call to count as missed", got)
+	}
+	if got := m.Precision(d); got != (Share{3, 4}) {
+		t.Errorf("precision = %v, want no calls to make no difference", got)
+	}
+	if got := (Matrix{f: {f: 1}}).Recall(d); got.Of != 0 || got.String() != "n/a" {
+		t.Errorf("recall with no drift = %v, want n/a", got)
 	}
 }
 
@@ -243,7 +258,7 @@ no_calls = 0.05
 	if b, err := LoadBar(fstest.MapFS{}, "c"); b != nil || err != nil {
 		t.Errorf("no file should be no bar, got %v %v", b, err)
 	}
-	for _, bad := range []string{"kappa = 1.5", "kapa = 0.6"} {
+	for _, bad := range []string{strings.Replace(bar, "0.6", "1.5", 1), bar + "kapa = 0.6", "", strings.Replace(bar, "drift_recall = 0.8\n", "", 1), strings.Replace(bar, "no_calls = 0.05\n", "", 1)} {
 		if _, err := LoadBar(fstest.MapFS{"c/bar.toml": {Data: []byte(bad)}}, "c"); err == nil {
 			t.Errorf("%q should be refused", bad)
 		}
@@ -285,4 +300,93 @@ func undisputed(o Outcome) Outcome {
 	}
 	o.Case = &c
 	return o
+}
+
+func TestParseTakesCommitsFromASquash(t *testing.T) {
+	s := strings.Replace(good, `"a1b2c3d"`, `"a1b2c3d.1"`, 1)
+	s = strings.Replace(s, `"b2c3d4e"`, `"a1b2c3d.10"`, 1)
+	if _, err := Parse([]byte(s), "x"); err != nil {
+		t.Error(err)
+	}
+}
+
+// TestTheRealCases loads what make eval does, so a bad label fails here and not the
+// next time someone runs it.
+func TestTheRealCases(t *testing.T) {
+	fsys := os.DirFS("../../testdata/evals")
+	cases, err := Load(fsys, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) < 20 {
+		t.Errorf("%d cases, want at least 20", len(cases))
+	}
+	if b, err := LoadBar(fsys, "."); err != nil || b == nil {
+		t.Errorf("the bar: %v, %v", b, err)
+	}
+}
+
+// TestTheBarsLines checks each line measures what it's named for, on undisputed
+// calls only.
+func TestTheBarsLines(t *testing.T) {
+	f, s, d := engine.CallFor, engine.CallSupport, engine.CallDrift
+	c := Case{Name: "x"}
+	got := map[string]engine.Call{}
+	add := func(label, call engine.Call, disputed bool) {
+		h := fmt.Sprintf("%07x", len(c.Commits)+1)
+		c.Commits = append(c.Commits, Labelled{Hash: h, Call: label, Kind: "plain", Disputed: disputed})
+		got[h] = call
+	}
+	// Two of four drift caught, and two of three drift calls right.
+	for _, p := range [][2]engine.Call{{d, d}, {d, d}, {d, s}, {d, f}, {f, d}, {f, f}, {s, s}} {
+		add(p[0], p[1], false)
+	}
+	// Disputed calls, all wrong, that mustn't count.
+	for range 5 {
+		add(d, f, true)
+		add(f, d, true)
+	}
+	r := Score([]Outcome{{Case: &c, Attempts: 1, Calls: got}})
+	want := []Line{
+		// po is 4/7. Labels are 2 for, 1 support and 4 drift, calls 2, 2 and 3, so pe is
+		// (2*2 + 1*2 + 4*3) / 49: (28-18) / (49-18).
+		{"Cohen's kappa", "at least 0.300", "0.323", true},
+		{"Drift caught", "at least 50%", "50% (2 of 4)", true},
+		{"Drift calls that were drift", "at least 67%", "66.7% (2 of 3)", false},
+		{"Runs with no calls", "at most 0%", "0% (0 of 1)", true},
+	}
+	lines := Bar{Kappa: 0.3, DriftRecall: 0.5, DriftPrecision: 0.67}.Check(r)
+	if !slices.Equal(lines, want) {
+		t.Errorf("got  %+v\nwant %+v", lines, want)
+	}
+	if md := r.Markdown("m", &Bar{DriftPrecision: 0.67}); !strings.Contains(md, "| at least 67% | 66.7% (2 of 3) | ❌ |") {
+		t.Errorf("a near miss reads as a pass:\n%s", md)
+	}
+}
+
+func TestAPartialReportIsntHeldToTheBar(t *testing.T) {
+	c, _ := Parse([]byte(good), "x")
+	r := Score([]Outcome{undisputed(Outcome{Case: &c, Attempts: 1, Calls: map[string]engine.Call{"a1b2c3d": engine.CallFor, "b2c3d4e": engine.CallDrift}})})
+	b := Bar{}
+	if !b.Cleared(r) {
+		t.Fatal("a perfect run should clear a bar of nothing")
+	}
+	r.Partial = "stopped after 1 of 32 runs"
+	md := r.Markdown("m", &b)
+	if b.Cleared(r) || strings.Contains(md, "✅") || !strings.Contains(md, "**Not held to the bar:** stopped after 1 of 32 runs.") {
+		t.Errorf("a partial run was held to the bar:\n%s", md)
+	}
+}
+
+func TestScoreTakesRunsInAnyOrder(t *testing.T) {
+	a, _ := Parse([]byte(good), "a")
+	b, _ := Parse([]byte(good), "b")
+	wrong := map[string]engine.Call{"a1b2c3d": engine.CallDrift, "b2c3d4e": engine.CallDrift}
+	r := Score([]Outcome{{Case: &b, Calls: wrong}, {Case: &a, Run: 1, Calls: wrong}, {Case: &a, Calls: wrong}})
+	if len(r.Misses) != 2 || r.Misses[0].Case != "a" || r.Misses[0].Times != 2 || r.Misses[1].Case != "b" || r.Misses[1].Times != 1 {
+		t.Errorf("misses %+v", r.Misses)
+	}
+	if md := r.Markdown("m", nil); !strings.Contains(md, "| a | add theme toggle | for | drift (2 times) |") {
+		t.Errorf("the repeat isn't shown:\n%s", md)
+	}
 }

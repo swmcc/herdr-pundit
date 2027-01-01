@@ -18,6 +18,7 @@ import (
 	"github.com/swmcc/herdr-pundit/internal/backend"
 	"github.com/swmcc/herdr-pundit/internal/config"
 	"github.com/swmcc/herdr-pundit/internal/engine"
+	"github.com/swmcc/herdr-pundit/internal/github"
 	"github.com/swmcc/herdr-pundit/internal/gitlog"
 	"github.com/swmcc/herdr-pundit/internal/outlet"
 	"github.com/swmcc/herdr-pundit/internal/outlet/markdown"
@@ -217,6 +218,8 @@ func press(m *Model, keys ...string) {
 			msg = tea.KeyMsg{Type: tea.KeyTab}
 		case "down":
 			msg = tea.KeyMsg{Type: tea.KeyDown}
+		case "ctrl+g":
+			msg = tea.KeyMsg{Type: tea.KeyCtrlG}
 		case "space":
 			msg = tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}
 		default:
@@ -807,4 +810,105 @@ func TestWhistleFormSaysWhatDidntGoOut(t *testing.T) {
 	f.git.commits = append(f.git.commits, engine.Commit{Hash: "a41c9e2", Subject: "add vite build pipeline"})
 	_, _ = f.app.Start(context.Background(), f.space, app.StartRequest{Brief: "Dark mode", Pundit: "sport", Outlets: []string{"markdown", "thoughts"}})
 	shows(t, f.popup(t, Whistle), "1 post didn't reach thoughts yet.")
+}
+
+func TestBriefFromGitHub(t *testing.T) {
+	f := newFixture(t)
+	asked := 0
+	f.app.Briefs = func(context.Context, string) ([]github.Suggestion, error) {
+		asked++
+		return []github.Suggestion{{Source: "issue #43", Text: "Add dark mode"}, {Source: "pull request #70", Text: "Dark mode toggle"}}, nil
+	}
+	m := f.popup(t, Start)
+	typeText(m, "My own words")
+	if asked != 0 {
+		t.Fatal("GitHub was asked before the key was pressed")
+	}
+	press(m, "ctrl+g")
+	shows(t, m, "From issue #43. Edit it as you like. Ctrl-G for the next (1 of 3).", "Add dark mode")
+	typeText(m, " tonight")
+	press(m, "ctrl+g")
+	shows(t, m, "From pull request #70.")
+	press(m, "ctrl+g")
+	if got := m.brief.String(); got != "My own words" {
+		t.Errorf("what was typed came back as %q", got)
+	}
+	press(m, "ctrl+g")
+	if got := f.markdown.posted(); len(got) != 0 {
+		t.Fatalf("posted %q before enter", got)
+	}
+	press(m, "enter")
+	if got := f.markdown.posted(); len(got) != 1 || got[0] != "Add dark mode tonight" {
+		t.Errorf("posted %q, want the edited suggestion", got)
+	}
+	if asked != 1 {
+		t.Errorf("GitHub was asked %d times, want once", asked)
+	}
+}
+
+func TestBriefFromGitHubFails(t *testing.T) {
+	f := newFixture(t)
+	f.start(t)
+	f.app.Briefs = func(context.Context, string) ([]github.Suggestion, error) { return nil, github.ErrNothingFound }
+	m := f.popup(t, Rebrief)
+	typeText(m, "Auth now")
+	press(m, "ctrl+g")
+	shows(t, m, "has no pull request on GitHub", "Auth now")
+	press(m, "enter")
+	if got := f.markdown.posted(); got[len(got)-1] != "🔄 Auth now" {
+		t.Errorf("posted %q", got)
+	}
+}
+
+func TestRebriefFromGitHub(t *testing.T) {
+	f := newFixture(t)
+	f.start(t)
+	f.app.Briefs = func(context.Context, string) ([]github.Suggestion, error) {
+		return []github.Suggestion{{Source: "issue #43", Text: "Sign in with GitHub"}}, nil
+	}
+	m := f.popup(t, Rebrief)
+	press(m, "ctrl+g")
+	shows(t, m, "From issue #43. Edit it as you like.", "Sign in with GitHub")
+	press(m, "enter")
+	if got := f.markdown.posted(); got[len(got)-1] != "🔄 Sign in with GitHub" {
+		t.Errorf("posted %q", got)
+	}
+}
+
+// TestALateBriefIsDropped has the lookup finish just before Esc, with its result
+// still on the way. It mustn't replace what's typed next.
+func TestALateBriefIsDropped(t *testing.T) {
+	f := newFixture(t)
+	f.app.Briefs = func(context.Context, string) ([]github.Suggestion, error) {
+		return []github.Suggestion{{Source: "issue #43", Text: "Not this"}}, nil
+	}
+	m := f.popup(t, Start)
+	typeText(m, "My own")
+	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlG})
+	late := finish(cmd)
+	press(m, "esc")
+	typeText(m, " words")
+	for _, msg := range late {
+		m.Update(msg)
+	}
+	if got := m.brief.String(); got != "My own words" {
+		t.Errorf("the field says %q", got)
+	}
+}
+
+// TestALongBriefFitsTheRebriefPopup uses the popup's size from herdr-plugin.toml,
+// less a row and column each side for the border, and the longest suggestion.
+func TestALongBriefFitsTheRebriefPopup(t *testing.T) {
+	f := newFixture(t)
+	f.start(t)
+	f.app.Briefs = func(context.Context, string) ([]github.Suggestion, error) {
+		return []github.Suggestion{{Source: "issue #43 and its description", Text: strings.TrimSpace(strings.Repeat("brief ", 50))}, {Source: "x", Text: "x"}}, nil
+	}
+	m := f.popup(t, Rebrief)
+	m.Update(tea.WindowSizeMsg{Width: 78, Height: 20})
+	press(m, "ctrl+g", "enter") // too long for Thoughts, so there's an error as well
+	shows(t, m, "Make it shorter")
+	if h := lipgloss.Height(m.View()); h > 20 {
+		t.Errorf("the popup is %d rows, and 20 fit:\n%s", h, m.View())
+	}
 }

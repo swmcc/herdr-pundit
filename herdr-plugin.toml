@@ -86,7 +86,7 @@ id = "rebrief"
 title = "🔄 change the brief"
 placement = "popup"
 width = 80
-height = 16
+height = 22
 command = ["bin/pundit", "popup", "rebrief"]
 
 [[panes]]

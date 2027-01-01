@@ -10,6 +10,7 @@ import (
 
 	"github.com/swmcc/herdr-pundit/internal/config"
 	"github.com/swmcc/herdr-pundit/internal/engine"
+	"github.com/swmcc/herdr-pundit/internal/github"
 )
 
 // PunditChoice is one pundit you can pick for a new thread.
@@ -72,6 +73,16 @@ func DescribeModel(m config.Model) string {
 		return name + " (" + host + ")"
 	}
 	return name
+}
+
+// SuggestBriefs finds briefs to start from in the branch's issue and pull request.
+// They're only offered: a brief is posted when you submit it, in whatever words you
+// leave it in.
+func (a *App) SuggestBriefs(ctx context.Context, sp Space) ([]github.Suggestion, error) {
+	if a.Briefs == nil {
+		return nil, github.ErrNothingFound
+	}
+	return a.Briefs(ctx, sp.Dir)
 }
 
 // StartRequest is what you fill in to start a thread.

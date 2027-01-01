@@ -59,6 +59,22 @@ func Head(ctx context.Context, dir string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// Branch is the name of the branch checked out in dir, or "" if HEAD isn't on one.
+func Branch(ctx context.Context, dir string) (string, error) {
+	if err := checkRepo(ctx, dir); err != nil {
+		return "", err
+	}
+	out, err := git(ctx, dir, "symbolic-ref", "--quiet", "--short", "HEAD")
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && exit.ExitCode() == 1 {
+			return "", nil
+		}
+		return "", fmt.Errorf("reading the branch in %s: %w", dir, err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
 // Since returns the commits after from up to HEAD, oldest first, and the combined
 // diff stat between them. from is exclusive. An empty from means everything since
 // the first commit.

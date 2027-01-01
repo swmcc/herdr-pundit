@@ -11,6 +11,7 @@ import (
 	"github.com/swmcc/herdr-pundit/internal/backend/codexcli"
 	"github.com/swmcc/herdr-pundit/internal/backend/openai"
 	"github.com/swmcc/herdr-pundit/internal/config"
+	"github.com/swmcc/herdr-pundit/internal/github"
 	"github.com/swmcc/herdr-pundit/internal/outlet"
 	"github.com/swmcc/herdr-pundit/internal/outlet/markdown"
 	"github.com/swmcc/herdr-pundit/internal/outlet/thoughts"
@@ -51,6 +52,7 @@ func New(cfg *config.Config, stateDir string) (*App, error) {
 		Config:  cfg,
 		Outlets: outlets,
 		Backend: NewBackend,
+		Briefs:  github.Client{}.Briefs,
 		Now:     time.Now,
 	}, nil
 }

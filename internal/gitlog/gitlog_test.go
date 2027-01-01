@@ -354,3 +354,23 @@ func subjects(b engine.Batch) string {
 	}
 	return strings.Join(s, "|")
 }
+
+func TestBranch(t *testing.T) {
+	ctx := context.Background()
+	r := newRepo(t)
+	if got, err := Branch(ctx, r.dir); err != nil || got != "main" {
+		t.Errorf("before the first commit: %q, %v, want main", got, err)
+	}
+	hash := r.commit("first")
+	r.git("switch", "--quiet", "-c", "swm/43-brief")
+	if got, err := Branch(ctx, r.dir); err != nil || got != "swm/43-brief" {
+		t.Errorf("on a branch: %q, %v", got, err)
+	}
+	r.git("switch", "--quiet", "--detach", hash)
+	if got, err := Branch(ctx, r.dir); err != nil || got != "" {
+		t.Errorf("with HEAD detached: %q, %v, want nothing", got, err)
+	}
+	if _, err := Branch(ctx, t.TempDir()); !errors.Is(err, ErrNotRepo) {
+		t.Errorf("outside a repository: %v, want ErrNotRepo", err)
+	}
+}

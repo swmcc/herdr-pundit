@@ -527,10 +527,12 @@ client.
 
 Here's what happens, following what the Thoughts server really does:
 
-- The pundit reads the site's OAuth metadata, listens on `127.0.0.1` on a random
-  port and registers a public client called `herdr-pundit` for that exact address.
-  Thoughts matches redirect addresses exactly, port and all, so every sign in
-  registers a new client.
+- The pundit reads the site's OAuth metadata and listens on `127.0.0.1`. The first
+  time it picks a random port and registers a public client called `herdr-pundit` for
+  that exact address, because Thoughts matches redirect addresses port and all.
+- It remembers the client and the port in its state directory, so each machine has one
+  client. It only registers another if that one or its file is gone, or something
+  else is using the port. See [ADR 0017](docs/adr/0017-one-thoughts-client-per-machine.md).
 - Your browser opens the authorisation page, with PKCE. You sign in to Thoughts'
   admin if you need to and press Allow. The answer comes back to the pundit and it
   swaps the code for tokens. Thoughts has no scopes: a token can post and reply.
@@ -544,8 +546,9 @@ lock you out.
 
 If Thoughts turns the pundit down (you deleted its client or the refresh token
 expired after 90 days), posting fails with a clear "signed out" error and the
-popup offers to sign in again. Thoughts has no admin page for clients yet, so deleting one means a Rails
-console: `Oauth::Client.where(client_name: "herdr-pundit").destroy_all`.
+popup offers to sign in again. Thoughts has no admin page for clients yet, so
+deleting them means a Rails console, and this signs out every machine:
+`Oauth::Client.where(client_name: "herdr-pundit").destroy_all`.
 
 ### Writing an outlet
 

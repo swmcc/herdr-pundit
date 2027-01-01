@@ -96,17 +96,6 @@ func TestSignInFails(t *testing.T) {
 			opens: true,
 		},
 		{
-			name: "the answer has the wrong state",
-			open: func(t *testing.T, _ context.CancelFunc) func(string) error {
-				return func(u string) error {
-					back := answerTo(t, u, url.Values{"code": {"stolen"}, "state": {"forged"}})
-					return browser(&http.Client{})(back)
-				}
-			},
-			says:  "didn't match",
-			opens: true,
-		},
-		{
 			name:  "the issuer isn't the site",
 			setup: func(f *fake) { f.issuer = "https://evil.example" },
 			open:  func(*testing.T, context.CancelFunc) func(string) error { return browser(&http.Client{}) },
@@ -186,4 +175,30 @@ func answerTo(t *testing.T, signIn string, q url.Values) string {
 	}
 	back.RawQuery = q.Encode()
 	return back.String()
+}
+
+// TestAnAnswerWithTheWrongStateIsIgnored sends a forged answer, or one from an old
+// tab, before the real one.
+func TestAnAnswerWithTheWrongStateIsIgnored(t *testing.T) {
+	f := newFake(t)
+	store := &MemoryStore{}
+	open := func(u string) error {
+		for _, q := range []url.Values{{"code": {"stolen"}, "state": {"forged"}}, {"error": {"access_denied"}}} {
+			resp, err := http.Get(answerTo(t, u, q))
+			if err != nil {
+				return err
+			}
+			resp.Body.Close()
+			if resp.StatusCode != http.StatusBadRequest {
+				t.Errorf("the wrong answer got %s", resp.Status)
+			}
+		}
+		return browser(&http.Client{})(u)
+	}
+	if err := signInTo(t, f, store, open, time.Minute).SignIn(context.Background()); err != nil {
+		t.Fatalf("the real answer didn't count: %v", err)
+	}
+	if _, err := store.Load(); err != nil {
+		t.Errorf("nothing was saved: %v", err)
+	}
 }

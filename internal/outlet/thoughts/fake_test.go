@@ -23,17 +23,19 @@ type fake struct {
 	t   *testing.T
 	srv *httptest.Server
 
-	mu        sync.Mutex
-	clients   map[string]client // by client_id
-	codes     map[string]grant  // by code
-	access    map[string]string // access token to client_id
-	refresh   map[string]string // refresh token to client_id
-	posts     map[string]post   // by id
-	failing   bool
-	deny      bool   // the admin presses Deny
-	issuer    string // overrides the issuer when set
-	refreshes int    // successful refreshes
-	issued    int
+	mu      sync.Mutex
+	clients map[string]client // by client_id
+	codes   map[string]grant  // by code
+	access  map[string]string // access token to client_id
+	refresh map[string]string // refresh token to client_id
+	posts   map[string]post   // by id
+	failing bool
+	deny    bool // the admin presses Deny
+	// authorizeDown makes the sign in page answer 503.
+	authorizeDown bool
+	issuer        string // overrides the issuer when set
+	refreshes     int    // successful refreshes
+	issued        int
 }
 
 type client struct {
@@ -169,6 +171,10 @@ func (f *fake) authorize(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.authorizeDown {
+		http.Error(w, "back soon", http.StatusServiceUnavailable)
+		return
+	}
 	c, ok := f.clients[q.Get("client_id")]
 	if !ok || c.redirect != q.Get("redirect_uri") {
 		http.Error(w, "Unknown client or redirect URI.", http.StatusBadRequest)

@@ -187,6 +187,7 @@ func TestResponses(t *testing.T) {
 		status  int
 		body    string
 		max     int64
+		c       Config
 		wantErr string
 	}{
 		{name: "status and body excerpt are in the error", status: http.StatusTooManyRequests, body: "slow down\nplease", wantErr: "429 Too Many Requests: slow down please"},
@@ -195,6 +196,7 @@ func TestResponses(t *testing.T) {
 		{name: "a key shaped string in the body is redacted", status: http.StatusUnauthorized, body: "key sk-other-abcdefghijkl is wrong", wantErr: "key [redacted] is wrong"},
 		{name: "an error with a 200 is still an error", status: http.StatusOK, body: `{"error":{"message":"model not loaded"}}`, wantErr: "model not loaded"},
 		{name: "a model that thought until it ran out says what to set", status: http.StatusOK, body: `{"choices":[{"message":{"content":"","reasoning":"hmm"},"finish_reason":"length"}]}`, wantErr: `set reasoning = "none"`},
+		{name: "one that ran out without thinking isn't told to stop thinking", status: http.StatusOK, body: `{"choices":[{"message":{"content":" "},"finish_reason":"length"}]}`, c: Config{Reasoning: "none"}, wantErr: "Try another model"},
 		{name: "no choices is an error", status: http.StatusOK, body: `{"choices":[]}`, wantErr: "no choices"},
 		{name: "not json is an error", status: http.StatusOK, body: "<html>proxy</html>", wantErr: "isn't JSON"},
 		{name: "a body over the cap is refused", status: http.StatusOK, body: strings.Repeat(" ", 100), max: 10, wantErr: "over 10 bytes"},
@@ -205,7 +207,8 @@ func TestResponses(t *testing.T) {
 				w.WriteHeader(tt.status)
 				_, _ = w.Write([]byte(tt.body))
 			})
-			b := serve(t, h, Config{MaxResponse: tt.max})
+			tt.c.MaxResponse = tt.max
+			b := serve(t, h, tt.c)
 			_, err := b.Complete(context.Background(), engine.Prompt{System: "s", User: "u"})
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Errorf("error = %v, want it to say %q", err, tt.wantErr)

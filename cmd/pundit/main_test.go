@@ -491,3 +491,70 @@ func TestDevEvalStopped(t *testing.T) {
 		t.Errorf("the report:\n%s", out.String())
 	}
 }
+
+// TestReasoningReachesTheModel checks the setting gets all the way to the server,
+// from pundit.toml and from the flag. Without it gemma4 answers with nothing.
+func TestReasoningReachesTheModel(t *testing.T) {
+	cases := t.TempDir()
+	c := "brief = \"add dark mode\"\nsource = \"made up\"\n\n[[steps]]\nkind = \"rebrief\"\ntext = \"add a theme toggle\"\n\n[[commits]]\nhash = \"a1b2c3d\"\nsubject = \"add theme toggle\"\ncall = \"for\"\nreason = \"it's the brief\"\nkind = \"plain\"\n"
+	if err := os.WriteFile(filepath.Join(cases, "one.toml"), []byte(c), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name, file string
+		args       []string
+		want       any
+		err        string
+	}{
+		{name: "from pundit.toml", file: `reasoning = "low"`, want: "low"},
+		{name: "the flag wins", file: `reasoning = "low"`, args: []string{"--reasoning", "none"}, want: "none"},
+		{name: "unset sends nothing"},
+		{name: "a flag that isn't one is refused", args: []string{"--reasoning", "off"}, err: `reasoning "off" isn't one of`},
+		{name: "a model that can't use it is refused", args: []string{"--reasoning", "none", "--model", "claude"}, err: "doesn't take reasoning"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			judge := fakeJudge(t, `{"calls":[{"commit":"a1b2c3d","call":"for"}],"reply":"Toggle in."}`)
+			var mu sync.Mutex
+			var got []any
+			var bodies string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				raw, _ := io.ReadAll(r.Body)
+				var body map[string]any
+				_ = json.Unmarshal(raw, &body)
+				mu.Lock()
+				got = append(got, body["reasoning_effort"])
+				bodies += string(raw)
+				mu.Unlock()
+				r.Body = io.NopCloser(bytes.NewReader(raw))
+				judge.Config.Handler.ServeHTTP(w, r)
+			}))
+			defer srv.Close()
+			config := t.TempDir()
+			toml := "[models.local]\nbackend = \"openai\"\nbase_url = \"" + srv.URL + "/v1\"\nmodel = \"fake\"\n" + tt.file + "\n"
+			if err := os.WriteFile(filepath.Join(config, "pundit.toml"), []byte(toml), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var out, errOut bytes.Buffer
+			code := run(append([]string{"dev", "eval", "--cases", cases, "--config", config, "--model", "local"}, tt.args...),
+				env(map[string]string{"HOME": t.TempDir()}), &out, &errOut)
+			mu.Lock()
+			defer mu.Unlock()
+			if tt.err != "" {
+				if code == 0 || !strings.Contains(errOut.String(), tt.err) || len(got) != 0 {
+					t.Errorf("code %d, %d requests, %s", code, len(got), errOut.String())
+				}
+				return
+			}
+			if code != 0 || len(got) != 2 || got[0] != tt.want || got[1] != tt.want {
+				t.Errorf("code %d, sent %v, want %v twice\n%s", code, got, tt.want, errOut.String())
+			}
+			if said := strings.Contains(out.String(), "Reasoning set to"); said != (tt.want != nil) {
+				t.Errorf("the report mentions reasoning: %v\n%s", said, out.String())
+			}
+			if !strings.Contains(bodies, "🔄 add a theme toggle") {
+				t.Errorf("the judge didn't see the new brief as it's posted:\n%s", bodies)
+			}
+		})
+	}
+}

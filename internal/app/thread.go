@@ -174,7 +174,7 @@ func (a *App) JudgeCheckpoint(ctx context.Context, sp Space, text string) (Verdi
 	if err != nil {
 		return Verdict{}, err
 	}
-	return a.checkCheckpoint(ctx, t, p, be, text)
+	return a.checkCheckpoint(ctx, t, p, be, text, a.now())
 }
 
 // Replay adds a checkpoint or a rebrief to t as posting it would, verdict and all,
@@ -185,7 +185,7 @@ func (a *App) Replay(ctx context.Context, t *engine.Thread, p engine.Pundit, be 
 		_, err := t.Rebrief(rebriefText(text), head, at)
 		return err
 	}
-	v, err := a.checkCheckpoint(ctx, *t, p, be, text)
+	v, err := a.checkCheckpoint(ctx, *t, p, be, text, at)
 	if err != nil {
 		return err
 	}
@@ -203,9 +203,9 @@ func addCheckpoint(t *engine.Thread, posted, head string, at time.Time, v Verdic
 }
 
 // checkCheckpoint is the model's half of JudgeCheckpoint.
-func (a *App) checkCheckpoint(ctx context.Context, t engine.Thread, p engine.Pundit, be backend.Backend, text string) (Verdict, error) {
+func (a *App) checkCheckpoint(ctx context.Context, t engine.Thread, p engine.Pundit, be backend.Backend, text string, now time.Time) (Verdict, error) {
 	a.progress("Checking the checkpoint against the brief")
-	first := engine.CheckpointPrompt(t, p, oneLine(text), a.now())
+	first := engine.CheckpointPrompt(t, p, oneLine(text), now)
 	prompt := first
 	for attempt := 1; attempt <= attempts; attempt++ {
 		answer, err := a.complete(ctx, be, "checkpoint", prompt)

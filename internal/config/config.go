@@ -252,6 +252,10 @@ func Load(fsys fs.FS, getenv func(string) string) (*Config, error) {
 	return &cfg, nil
 }
 
+// Validate says what's wrong with a model's settings, as loading it from pundit.toml
+// would. It's for settings that were changed after loading.
+func (m Model) Validate() error { return validateModel(m) }
+
 // reasonings are the values of reasoning, as the OpenAI API names them.
 var reasonings = []string{"none", "minimal", "low", "medium", "high"}
 

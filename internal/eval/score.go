@@ -345,7 +345,9 @@ func num(f float64) string {
 	if math.IsNaN(f) {
 		return "n/a"
 	}
-	return fmt.Sprintf("%.3f", f)
+	// Cut short, not rounded, so a kappa just under the bar never reads as on it. The
+	// nudge is for fractions like 0.61 that a float holds as slightly less.
+	return fmt.Sprintf("%.3f", math.Floor(f*1000+1e-6)/1000)
 }
 
 func plural(n int, one, many string) string {

@@ -177,6 +177,9 @@ func devSetup(dir, pundit, modelKey, modelName, reasoning string, getenv func(st
 	if reasoning != "" {
 		model.Reasoning = reasoning
 	}
+	if err := model.Validate(); err != nil {
+		return nil, engine.Pundit{}, config.Model{}, nil, err
+	}
 	be, err := app.NewBackend(model)
 	if err != nil {
 		return nil, engine.Pundit{}, config.Model{}, nil, err

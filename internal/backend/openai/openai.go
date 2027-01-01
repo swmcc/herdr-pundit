@@ -206,7 +206,10 @@ func (b *Backend) Complete(ctx context.Context, p engine.Prompt) (string, error)
 	text := r.Choices[0].Message.Content
 	if strings.TrimSpace(text) == "" && r.Choices[0].FinishReason == "length" {
 		// A model that thinks first can spend the whole reply on it.
-		return "", fmt.Errorf("openai: %s ran out of room before it said anything. If it's a model that thinks first, set reasoning = \"none\" for it in pundit.toml", b.model)
+		if b.reasoning == "none" {
+			return "", fmt.Errorf("openai: %s ran out of room before it said anything, even with reasoning = \"none\". Try another model or give it a bigger context", b.model)
+		}
+		return "", fmt.Errorf("openai: %s ran out of room before it said anything. If it's a model that thinks first, set reasoning = \"none\" for it in pundit.toml, or \"low\" if it won't take that", b.model)
 	}
 	if strings.TrimSpace(text) == "" {
 		return "", fmt.Errorf("openai: %s returned an empty reply (finish reason %q)", b.model, r.Choices[0].FinishReason)

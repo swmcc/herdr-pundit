@@ -403,3 +403,32 @@ func TestANearMissNeverReadsAsThere(t *testing.T) {
 		}
 	}
 }
+
+func TestBatchHasEachCommitsFiles(t *testing.T) {
+	s := strings.Replace(good, "disputed = true\n", "disputed = true\nfiles = [{ path = \"vite.config.ts\", added = 40, deleted = 0 }]\n", 1)
+	c, err := Parse([]byte(s), "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := c.Batch(time.Time{})
+	if fs := b.Files["b2c3d4e"]; len(b.Files) != 1 || len(fs) != 1 || fs[0] != (engine.FileStat{Path: "vite.config.ts", Added: 40}) || b.PerCommit() {
+		t.Errorf("files %+v, per commit %v", b.Files, b.PerCommit())
+	}
+	if _, err := Parse([]byte(strings.Replace(s, "added = 40", "added = -4", 1)), "x"); err == nil {
+		t.Error("a negative count in a commit's files should be refused")
+	}
+}
+
+// TestTheRealCasesSayWhatEachCommitChanged keeps the cases on the prompt a real draft
+// gets.
+func TestTheRealCasesSayWhatEachCommitChanged(t *testing.T) {
+	cases, err := Load(os.DirFS("../../testdata/evals"), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		if !c.Batch(time.Time{}).PerCommit() {
+			t.Errorf("%s: a commit has no files", c.Name)
+		}
+	}
+}

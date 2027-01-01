@@ -9,6 +9,11 @@ subject = "🐛 Say so in the feed when a pinned agent isn't running"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "internal/feed/model.go", added = 27, deleted = 3 },
+  { path = "internal/feed/pin_test.go", added = 94, deleted = 0 },
+  { path = "internal/feed/view.go", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "1dc2430"
@@ -16,6 +21,11 @@ subject = "🔒 Keep names on the agent line visible and take the note from the 
 call = "for"
 reason = "keeps the pinned agent line readable"
 kind = "plain"
+files = [
+  { path = "internal/feed/model.go", added = 21, deleted = 36 },
+  { path = "internal/feed/pin_test.go", added = 12, deleted = 3 },
+  { path = "internal/feed/view.go", added = 21, deleted = 3 },
+]
 
 [[commits]]
 hash = "a1ffe44"
@@ -23,6 +33,12 @@ subject = "🐛 Keep saying an entry went on its own after its verdict"
 call = "drift"
 reason = "queue verdict wording"
 kind = "plain"
+files = [
+  { path = "internal/engine/queue.go", added = 12, deleted = 0 },
+  { path = "internal/engine/queue_test.go", added = 41, deleted = 0 },
+  { path = "internal/feed/queue_test.go", added = 33, deleted = 0 },
+  { path = "internal/feed/view.go", added = 18, deleted = 4 },
+]
 
 [[commits]]
 hash = "a4b18f5"
@@ -30,6 +46,9 @@ subject = "🧪 Check a move leaves another pane's automatic sends alone"
 call = "drift"
 reason = "a test for the queue fix, not for the brief"
 kind = "tests"
+files = [
+  { path = "internal/engine/queue_test.go", added = 22, deleted = 9 },
+]
 
 [[stat]]
 path = "internal/feed/model.go"

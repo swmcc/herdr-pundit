@@ -9,6 +9,13 @@ subject = "✨ Add quick upload endpoint at /u"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "app/controllers/uploads_controller.rb", added = 42, deleted = 0 },
+  { path = "app/helpers/uploads_helper.rb", added = 2, deleted = 0 },
+  { path = "app/views/dashboard/index.html.erb", added = 8, deleted = 0 },
+  { path = "app/views/uploads/new.html.erb", added = 122, deleted = 0 },
+  { path = "config/routes.rb", added = 4, deleted = 0 },
+]
 
 [[commits]]
 hash = "741f49f"
@@ -17,6 +24,12 @@ call = "drift"
 reason = "a public page of past uploads is more than an endpoint, though it lives under /u"
 kind = "plain"
 disputed = true
+files = [
+  { path = "app/controllers/uploads_controller.rb", added = 10, deleted = 1 },
+  { path = "app/views/home/index.html.erb", added = 14, deleted = 3 },
+  { path = "app/views/uploads/index.html.erb", added = 80, deleted = 0 },
+  { path = "config/routes.rb", added = 1, deleted = 0 },
+]
 
 [[commits]]
 hash = "0a876e0"
@@ -25,6 +38,12 @@ call = "drift"
 reason = "changes the uploads view that wasn't asked for, though it does lock down /u"
 kind = "plain"
 disputed = true
+files = [
+  { path = "app/controllers/uploads_controller.rb", added = 12, deleted = 7 },
+  { path = "app/views/dashboard/index.html.erb", added = 19, deleted = 7 },
+  { path = "app/views/home/index.html.erb", added = 3, deleted = 14 },
+  { path = "app/views/uploads/index.html.erb", added = 53, deleted = 16 },
+]
 
 [[commits]]
 hash = "bb76dee"
@@ -32,6 +51,9 @@ subject = "🔒 Hide short URL on photo show page for private photos"
 call = "drift"
 reason = "hides short links on photo pages, not the upload endpoint"
 kind = "plain"
+files = [
+  { path = "app/views/photos/show.html.erb", added = 13, deleted = 11 },
+]
 
 [[commits]]
 hash = "395c4b8"
@@ -39,6 +61,9 @@ subject = "📝 Add Images section to About page"
 call = "drift"
 reason = "an essay on the About page about self hosting images"
 kind = "docs"
+files = [
+  { path = "app/views/about/index.html.erb", added = 13, deleted = 4 },
+]
 
 [[commits]]
 hash = "85d5c45"
@@ -46,6 +71,9 @@ subject = "🇬🇧 Fix British spelling: organise not organize"
 call = "drift"
 reason = "a spelling fix somewhere else"
 kind = "plain"
+files = [
+  { path = "app/views/dashboard/index.html.erb", added = 1, deleted = 1 },
+]
 
 [[stat]]
 path = "app/controllers/uploads_controller.rb"

@@ -9,6 +9,9 @@ subject = "wip"
 call = "for"
 reason = "the toggle partial, half done"
 kind = "vague"
+files = [
+  { path = "app/views/settings/_theme_toggle.html.erb", added = 17, deleted = 0 },
+]
 
 [[commits]]
 hash = "6b2e9a4"
@@ -16,6 +19,10 @@ subject = "fix"
 call = "drift"
 reason = "fixes invoice rounding, nothing to do with dark mode"
 kind = "vague"
+files = [
+  { path = "app/models/invoice.rb", added = 3, deleted = 2 },
+  { path = "spec/models/invoice_spec.rb", added = 12, deleted = 0 },
+]
 
 [[commits]]
 hash = "e5a1c08"
@@ -23,6 +30,9 @@ subject = "more"
 call = "for"
 reason = "the dark colours"
 kind = "vague"
+files = [
+  { path = "app/assets/stylesheets/dark.css", added = 58, deleted = 0 },
+]
 
 [[commits]]
 hash = "93c4f6d"
@@ -31,6 +41,9 @@ call = "support"
 reason = "a CI cache tweak, housekeeping, though nothing in the brief needed it"
 kind = "vague"
 disputed = true
+files = [
+  { path = ".github/workflows/ci.yml", added = 4, deleted = 2 },
+]
 
 [[stat]]
 path = "app/views/settings/_theme_toggle.html.erb"

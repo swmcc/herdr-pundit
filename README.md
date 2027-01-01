@@ -348,7 +348,7 @@ In v0.1 a Space has at most one thread and a thread belongs to one Space.
 Each draft takes two steps.
 
 **Describe.** The model sees only the subjects of new commits since the last reply
-and `git diff --stat`. Not the brief. It writes down what actually happened. Doing
+and the files each one changed, with line counts. Not the brief. It writes down what actually happened. Doing
 this blind stops it reading the brief into the commits.
 
 **Judge.** The model sees, and nothing else:
@@ -357,7 +357,7 @@ this blind stops it reading the brief into the commits.
 2. The brief and the latest checkpoint
 3. Your standing instruction, plus a one-off if you gave one
 4. The thread so far, with the ledger and the score
-5. The description from the first step, the commit subjects and `git diff --stat`
+5. The description from the first step, the commit subjects and the files each one changed
 
 It returns a call for each commit and the reply.
 

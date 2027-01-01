@@ -9,6 +9,11 @@ subject = "🔒 Self-host Inter font to satisfy the CSP"
 call = "for"
 reason = "self hosts the font so the CSP can block outside fonts"
 kind = "plain"
+files = [
+  { path = "app/assets/fonts/InterVariable-Italic.woff2", binary = true },
+  { path = "app/assets/fonts/InterVariable.woff2", binary = true },
+  { path = "app/assets/stylesheets/inter-font.css", added = 35, deleted = 1 },
+]
 
 [[commits]]
 hash = "c8edec9"
@@ -16,6 +21,9 @@ subject = "⬆️ Update Brakeman to 8.0.6"
 call = "support"
 reason = "a security scanner bump"
 kind = "deps"
+files = [
+  { path = "Gemfile.lock", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "c109f04"
@@ -23,6 +31,14 @@ subject = "🔒 Replace inline ingredient/print JS with Stimulus controllers"
 call = "for"
 reason = "removes inline JS a strict CSP would block"
 kind = "plain"
+files = [
+  { path = "Gemfile.lock", added = 1, deleted = 1 },
+  { path = "app/javascript/controllers/ingredients_controller.js", added = 14, deleted = 0 },
+  { path = "app/javascript/controllers/print_controller.js", added = 7, deleted = 0 },
+  { path = "app/views/meals/index.html.erb", added = 1, deleted = 1 },
+  { path = "app/views/recipes/_form.html.erb", added = 6, deleted = 16 },
+  { path = "spec/system/recipes_spec.rb", added = 13, deleted = 0 },
+]
 
 [[commits]]
 hash = "ca59889"
@@ -30,6 +46,10 @@ subject = "🖼️ Replace DuckDuckGo scraping with the Pexels API for recipe im
 call = "drift"
 reason = "a new image source for recipes"
 kind = "plain"
+files = [
+  { path = "app/jobs/fetch_recipe_image_job.rb", added = 44, deleted = 27 },
+  { path = "spec/jobs/fetch_recipe_image_job_spec.rb", added = 106, deleted = 8 },
+]
 
 [[stat]]
 path = "app/assets/fonts/InterVariable-Italic.woff2"

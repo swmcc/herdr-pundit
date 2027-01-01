@@ -9,6 +9,9 @@ subject = "Add delete command for removing bookmarks"
 call = "drift"
 reason = "a new command, not a release"
 kind = "plain"
+files = [
+  { path = "cmd/delete.go", added = 63, deleted = 0 },
+]
 
 [[commits]]
 hash = "a8ef4af"
@@ -16,6 +19,9 @@ subject = "Add Makefile for building and cross-compilation"
 call = "for"
 reason = "cross compiling is how the binaries get built"
 kind = "build"
+files = [
+  { path = "Makefile", added = 26, deleted = 0 },
+]
 
 [[commits]]
 hash = "21147b0"
@@ -24,6 +30,10 @@ call = "drift"
 reason = "multi tag filtering is a feature the brief didn't ask for, though the README is something a release wants"
 kind = "docs"
 disputed = true
+files = [
+  { path = "README.md", added = 126, deleted = 0 },
+  { path = "cmd/list.go", added = 57, deleted = 4 },
+]
 
 [[commits]]
 hash = "596536c"
@@ -31,6 +41,10 @@ subject = "Add GitHub Actions release workflow and Makefile release target"
 call = "for"
 reason = "the release workflow that publishes the binaries"
 kind = "build"
+files = [
+  { path = ".github/workflows/release.yml", added = 40, deleted = 0 },
+  { path = "Makefile", added = 8, deleted = 1 },
+]
 
 [[commits]]
 hash = "7dc0cd6"
@@ -38,6 +52,9 @@ subject = "Use static linking for Linux builds"
 call = "for"
 reason = "static linking so the Linux binary runs anywhere"
 kind = "build"
+files = [
+  { path = "Makefile", added = 3, deleted = 3 },
+]
 
 [[stat]]
 path = "cmd/delete.go"

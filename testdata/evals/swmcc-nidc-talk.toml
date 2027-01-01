@@ -1,6 +1,6 @@
 # A talk page with fixes, a tidy and a note edit before it.
 brief = "add the NIDC 2026 talk to the site, playing itself with the notes as captions"
-source = "real:swm.cc #127 and #130 to #134"
+source = "real:swmcc.github.io #127 and #130 to #134"
 checked = false
 
 [[commits]]
@@ -9,6 +9,9 @@ subject = "📝 Say agent instead of machine in the git-counting note (#127)"
 call = "drift"
 reason = "a wording change in an old note"
 kind = "docs"
+files = [
+  { path = "src/content/notes/counting-what-the-machine-wrote.md", added = 4, deleted = 4 },
+]
 
 [[commits]]
 hash = "3517f27"
@@ -16,6 +19,39 @@ subject = "🎬 Add the NIDC 2026 talk, self-playing with notes as captions (#13
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "public/talks/nidc-2026/credits.js", added = 100, deleted = 0 },
+  { path = "public/talks/nidc-2026/deck.css", added = 232, deleted = 0 },
+  { path = "public/talks/nidc-2026/fonts/BigShouldersDisplay-500.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/BigShouldersDisplay-800.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/BigShouldersDisplay-900.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/IBMPlexMono-400.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/IBMPlexMono-600.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/SourceSerif4-400.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/SourceSerif4-400i.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/fonts.css", added = 7, deleted = 0 },
+  { path = "public/talks/nidc-2026/images/apprentices.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/cityday.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/cranes.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/derelict.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/desknight.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/door.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/eight.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/gate.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/letterbox.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/magnifier.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/qr-recipes.svg", added = 1, deleted = 0 },
+  { path = "public/talks/nidc-2026/images/qr-roadmap.svg", added = 1, deleted = 0 },
+  { path = "public/talks/nidc-2026/images/sculler.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/sprawl.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/tape.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/terminal.jpg", binary = true },
+  { path = "public/talks/nidc-2026/images/thrawn-real.png", binary = true },
+  { path = "public/talks/nidc-2026/index.html", added = 911, deleted = 0 },
+  { path = "public/talks/nidc-2026/play/play.css", added = 115, deleted = 0 },
+  { path = "public/talks/nidc-2026/play/play.js", added = 211, deleted = 0 },
+  { path = "src/content/writing/nidc-takeaway-recipes.md", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "51d59c6"
@@ -23,6 +59,9 @@ subject = "🧹 Strip authoring comments from the NIDC talk page (#131)"
 call = "support"
 reason = "strips authoring comments from the talk page, a tidy"
 kind = "plain"
+files = [
+  { path = "public/talks/nidc-2026/index.html", added = 0, deleted = 13 },
+]
 
 [[commits]]
 hash = "950e4ed"
@@ -30,6 +69,14 @@ subject = "🔤 NIDC talk captions: Inter, one paragraph at a time, no clipped l
 call = "for"
 reason = "the captions"
 kind = "plain"
+files = [
+  { path = "public/talks/nidc-2026/fonts/Inter-400.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/Inter-500.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/Inter-600.woff2", binary = true },
+  { path = "public/talks/nidc-2026/fonts/fonts.css", added = 3, deleted = 0 },
+  { path = "public/talks/nidc-2026/play/play.css", added = 14, deleted = 14 },
+  { path = "public/talks/nidc-2026/play/play.js", added = 18, deleted = 11 },
+]
 
 [[commits]]
 hash = "9facdb7"
@@ -37,6 +84,12 @@ subject = "🐛 Fix the NIDC talk page: ship reveal.js, which dist/ in .gitignor
 call = "for"
 reason = "ships reveal.js so the talk page works"
 kind = "build"
+files = [
+  { path = "public/talks/nidc-2026/index.html", added = 3, deleted = 3 },
+  { path = "public/talks/nidc-2026/reveal/reset.css", added = 30, deleted = 0 },
+  { path = "public/talks/nidc-2026/reveal/reveal.css", added = 8, deleted = 0 },
+  { path = "public/talks/nidc-2026/reveal/reveal.js", added = 9, deleted = 0 },
+]
 
 [[commits]]
 hash = "332215e"
@@ -44,6 +97,12 @@ subject = "🐛 Also ship reveal.js at vendor/reveal.js/dist/ so cached copies o
 call = "for"
 reason = "ships reveal.js where cached pages look for it"
 kind = "build"
+files = [
+  { path = ".gitignore", added = 3, deleted = 0 },
+  { path = "public/talks/nidc-2026/vendor/reveal.js/dist/reset.css", added = 30, deleted = 0 },
+  { path = "public/talks/nidc-2026/vendor/reveal.js/dist/reveal.css", added = 8, deleted = 0 },
+  { path = "public/talks/nidc-2026/vendor/reveal.js/dist/reveal.js", added = 9, deleted = 0 },
+]
 
 [[stat]]
 path = "src/content/notes/counting-what-the-machine-wrote.md"

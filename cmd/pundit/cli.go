@@ -187,13 +187,13 @@ func printStatus(ctx context.Context, getenv func(string) string, w io.Writer) e
 	if err != nil {
 		return err
 	}
-	batch, err := a.Git.Since(ctx, sp.Dir, st.Thread.LastHead())
+	commits, err := gitlog.Commits(ctx, sp.Dir, st.Thread.LastHead())
 	var unreachable *gitlog.UnreachableError
 	rewritten := errors.As(err, &unreachable)
 	if err != nil && !rewritten && !errors.Is(err, gitlog.ErrNoCommits) {
 		return err
 	}
-	_, err = fmt.Fprintf(w, "🎙️ %s\n   %s\n   %s\n", app.Title(st.Thread), st.Score, waiting(st, len(batch.Commits), rewritten))
+	_, err = fmt.Fprintf(w, "🎙️ %s\n   %s\n   %s\n", app.Title(st.Thread), st.Score, waiting(st, len(commits), rewritten))
 	return err
 }
 

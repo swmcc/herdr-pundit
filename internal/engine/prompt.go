@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Drafting a reply takes two prompts. DescribePrompt sees only the new commits and
@@ -69,10 +70,8 @@ func DescribePrompt(b Batch) Prompt {
 	}, "\n")
 
 	var u strings.Builder
-	u.WriteString("COMMITS (oldest first):\n")
-	promptWriteCommits(&u, b.Commits)
-	u.WriteString("\nFILES CHANGED:\n")
-	promptWriteStat(&u, b.Stat)
+	u.WriteString("COMMITS")
+	promptWriteWork(&u, b)
 	u.WriteString("\nDescribe what these commits did, in two or three plain sentences.")
 
 	return Prompt{System: system, User: u.String()}
@@ -156,10 +155,8 @@ func JudgePrompt(in JudgeInput) Prompt {
 	u.WriteString(promptOrNone(strings.TrimSpace(in.Description)))
 	u.WriteString("\n")
 
-	u.WriteString("\nNEW COMMITS (oldest first):\n")
-	promptWriteCommits(&u, in.Batch.Commits)
-	u.WriteString("\nFILES CHANGED:\n")
-	promptWriteStat(&u, in.Batch.Stat)
+	u.WriteString("\nNEW COMMITS")
+	promptWriteWork(&u, in.Batch)
 
 	fmt.Fprintf(&u, "\nCall each of the %s against the brief, then write your reply as %s. Answer with this JSON object, filled in:\n",
 		promptPlural(len(in.Batch.Commits), "new commit", "new commits"), promptPunditName(p))
@@ -627,6 +624,53 @@ func promptWriteCommits(b *strings.Builder, commits []Commit) {
 	}
 }
 
+// promptMaxFiles is how many of a commit's files are listed. A big one says the same
+// thing in its first few, and small models have little room.
+const promptMaxFiles = 12
+
+// promptWriteWork lists the commits with the files each one changed beneath it. When
+// that isn't known for all of them, it's the commits and then the files of the whole
+// batch, so nothing is pinned on the wrong commit.
+func promptWriteWork(b *strings.Builder, batch Batch) {
+	if !batch.PerCommit() {
+		b.WriteString(" (oldest first):\n")
+		promptWriteCommits(b, batch.Commits)
+		b.WriteString("\nFILES CHANGED:\n")
+		promptWriteStat(b, batch.Stat)
+		return
+	}
+	b.WriteString(" (oldest first, each with the files it changed):\n")
+	for _, c := range batch.Commits {
+		promptWriteCommits(b, []Commit{c})
+		files := batch.Files[c.Hash]
+		if len(files) == 0 {
+			b.WriteString("   (no files)\n")
+		}
+		for i, f := range files {
+			if i == promptMaxFiles {
+				fmt.Fprintf(b, "   and %s\n", promptPlural(len(files)-i, "more file", "more files"))
+				break
+			}
+			fmt.Fprintf(b, "   %s\n", promptFile(f))
+		}
+	}
+}
+
+// promptFile is one file and how much of it changed, on one line whatever the file is
+// called, so a name can't pass itself off as a commit.
+func promptFile(f FileStat) string {
+	path := promptOneLine(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, f.Path))
+	if f.Binary {
+		return path + " | binary"
+	}
+	return fmt.Sprintf("%s | +%d -%d", path, f.Added, f.Deleted)
+}
+
 func promptWriteStat(b *strings.Builder, stat []FileStat) {
 	if len(stat) == 0 {
 		b.WriteString("(none)\n")
@@ -634,11 +678,7 @@ func promptWriteStat(b *strings.Builder, stat []FileStat) {
 	}
 	added, deleted := 0, 0
 	for _, f := range stat {
-		if f.Binary {
-			fmt.Fprintf(b, "%s | binary\n", f.Path)
-			continue
-		}
-		fmt.Fprintf(b, "%s | +%d -%d\n", f.Path, f.Added, f.Deleted)
+		fmt.Fprintln(b, promptFile(f))
 		added += f.Added
 		deleted += f.Deleted
 	}

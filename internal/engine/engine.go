@@ -58,6 +58,9 @@ type FileStat struct {
 type Batch struct {
 	Commits []Commit
 	Stat    []FileStat
+	// Files is what each commit changed by itself, by its hash. A commit that came
+	// out of a squash isn't in it, because git only knows what the whole squash did.
+	Files map[string][]FileStat
 	// From and To are the refs the batch covers, From exclusive. To becomes the
 	// next reply's From.
 	From string
@@ -66,6 +69,16 @@ type Batch struct {
 
 // Empty reports whether there's nothing new to talk about.
 func (b Batch) Empty() bool { return len(b.Commits) == 0 }
+
+// PerCommit reports whether it's known what every commit changed.
+func (b Batch) PerCommit() bool {
+	for _, c := range b.Commits {
+		if _, ok := b.Files[c.Hash]; !ok {
+			return false
+		}
+	}
+	return len(b.Commits) > 0
+}
 
 // Call is the pundit's verdict on one commit against the brief.
 type Call string

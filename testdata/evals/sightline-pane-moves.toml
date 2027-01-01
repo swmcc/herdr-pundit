@@ -9,6 +9,20 @@ subject = "✨ Follow a watched pane's entries when it moves"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "README.md", added = 1, deleted = 1 },
+  { path = "cmd/sightline/watch.go", added = 3, deleted = 2 },
+  { path = "cmd/sightline/watch_test.go", added = 9, deleted = 1 },
+  { path = "internal/engine/doc.go", added = 2, deleted = 0 },
+  { path = "internal/engine/engine.go", added = 64, deleted = 0 },
+  { path = "internal/engine/rename_internal_test.go", added = 41, deleted = 0 },
+  { path = "internal/engine/rename_test.go", added = 259, deleted = 0 },
+  { path = "internal/feed/feed_test.go", added = 99, deleted = 0 },
+  { path = "internal/feed/loops.go", added = 58, deleted = 1 },
+  { path = "internal/feed/model.go", added = 37, deleted = 12 },
+  { path = "internal/watchlist/watchlist.go", added = 32, deleted = 6 },
+  { path = "internal/watchlist/watchlist_test.go", added = 7, deleted = 0 },
+]
 
 [[commits]]
 hash = "066b746"
@@ -16,6 +30,12 @@ subject = "🐛 Act on the Go review of pane moves"
 call = "for"
 reason = "review fixes on the pane move code"
 kind = "plain"
+files = [
+  { path = "internal/feed/feed_test.go", added = 39, deleted = 0 },
+  { path = "internal/feed/loops.go", added = 3, deleted = 0 },
+  { path = "internal/feed/model.go", added = 19, deleted = 7 },
+  { path = "internal/watchlist/watchlist.go", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "7cc29b4"
@@ -23,6 +43,10 @@ subject = "🧪 Check a pane move during a send fits the agent wait"
 call = "for"
 reason = "a test for the pane move code the brief asked for"
 kind = "tests"
+files = [
+  { path = "internal/feed/feed_test.go", added = 32, deleted = 0 },
+  { path = "internal/feed/model.go", added = 8, deleted = 3 },
+]
 
 [[commits]]
 hash = "58f8d45"
@@ -30,6 +54,16 @@ subject = "🐛 Refuse context_lines over the engine's limit"
 call = "drift"
 reason = "a config limit"
 kind = "plain"
+files = [
+  { path = "README.md", added = 1, deleted = 1 },
+  { path = "internal/config/config.go", added = 5, deleted = 1 },
+  { path = "internal/config/config_test.go", added = 8, deleted = 2 },
+  { path = "internal/config/testdata/context-at-limit.toml", added = 1, deleted = 0 },
+  { path = "internal/config/testdata/context-over-limit.toml", added = 1, deleted = 0 },
+  { path = "internal/engine/engine.go", added = 5, deleted = 4 },
+  { path = "internal/engine/message_test.go", added = 1, deleted = 1 },
+  { path = "internal/engine/window_test.go", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "686bbbe"
@@ -37,6 +71,21 @@ subject = "🐛 Match only the head of each line so one huge line can't freeze t
 call = "drift"
 reason = "a fix for huge lines"
 kind = "plain"
+files = [
+  { path = "README.md", added = 3, deleted = 0 },
+  { path = "internal/engine/detect.go", added = 35, deleted = 1 },
+  { path = "internal/engine/engine.go", added = 3, deleted = 2 },
+  { path = "internal/engine/group.go", added = 5, deleted = 4 },
+  { path = "internal/engine/hugeline_test.go", added = 148, deleted = 0 },
+  { path = "internal/engine/message_test.go", added = 1, deleted = 1 },
+  { path = "internal/engine/norace_test.go", added = 6, deleted = 0 },
+  { path = "internal/engine/race_test.go", added = 6, deleted = 0 },
+  { path = "internal/engine/scanned_internal_test.go", added = 36, deleted = 0 },
+  { path = "internal/engine/testdata/injection/huge-lines.txt", added = 5, deleted = 2 },
+  { path = "internal/engine/window.go", added = 33, deleted = 15 },
+  { path = "internal/engine/window_test.go", added = 2, deleted = 2 },
+  { path = "internal/injection/fuzz_test.go", added = 3, deleted = 4 },
+]
 
 [[stat]]
 path = "README.md"

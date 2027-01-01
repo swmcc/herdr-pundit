@@ -9,6 +9,11 @@ subject = "add slowapi limiter to public routes"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "app/main.py", added = 6, deleted = 0 },
+  { path = "app/api/public.py", added = 14, deleted = 2 },
+  { path = "app/core/limits.py", added = 28, deleted = 0 },
+]
 
 [[commits]]
 hash = "d27a9b0"
@@ -17,6 +22,9 @@ call = "for"
 reason = "tells API users the limits, part of shipping them, though docs could be called support"
 kind = "docs"
 disputed = true
+files = [
+  { path = "docs/API.md", added = 31, deleted = 0 },
+]
 
 [[commits]]
 hash = "5f3c8e2"
@@ -24,6 +32,9 @@ subject = "fix typo in README install section"
 call = "drift"
 reason = "an unrelated typo"
 kind = "docs"
+files = [
+  { path = "README.md", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "a9e0d16"
@@ -31,6 +42,9 @@ subject = "bump fastapi to 0.115"
 call = "support"
 reason = "a dependency bump"
 kind = "deps"
+files = [
+  { path = "requirements.txt", added = 2, deleted = 1 },
+]
 
 [[commits]]
 hash = "1b6d3c4"
@@ -38,6 +52,9 @@ subject = "rate limit tests with a fake clock"
 call = "for"
 reason = "tests for the rate limiter the brief asked for"
 kind = "tests"
+files = [
+  { path = "tests/api/test_rate_limits.py", added = 67, deleted = 0 },
+]
 
 [[stat]]
 path = "app/main.py"

@@ -195,7 +195,8 @@ func TestFormatCoversEngineTypes(t *testing.T) {
 		{engine.CommitCall{}, "Commit Call"},
 		{engine.Commit{}, "Hash Subject When"},
 		{engine.FileStat{}, "Path Added Deleted Binary"},
-		{engine.Batch{}, "Commits Stat From To"},
+		// Files is left out on purpose: only the prompts need it, and they read git.
+		{engine.Batch{}, "Commits Stat Files From To"},
 	}
 	for _, tt := range tests {
 		typ := reflect.TypeOf(tt.typ)

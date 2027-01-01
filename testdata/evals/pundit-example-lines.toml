@@ -9,6 +9,20 @@ subject = "🐛 Keep a one-off instruction with its draft so trying again asks f
 call = "drift"
 reason = "one-off instructions and drafts"
 kind = "plain"
+files = [
+  { path = "README.md", added = 2, deleted = 1 },
+  { path = "internal/app/draft.go", added = 8, deleted = 5 },
+  { path = "internal/app/draft_test.go", added = 2, deleted = 2 },
+  { path = "internal/app/fakes_test.go", added = 5, deleted = 1 },
+  { path = "internal/app/oneoff_test.go", added = 156, deleted = 0 },
+  { path = "internal/store/format.go", added = 5, deleted = 0 },
+  { path = "internal/store/store.go", added = 3, deleted = 0 },
+  { path = "internal/store/store_test.go", added = 16, deleted = 0 },
+  { path = "internal/store/testdata/draft_v1.json", added = 2, deleted = 1 },
+  { path = "internal/store/testdata/draft_v1_no_one_off.json", added = 48, deleted = 0 },
+  { path = "internal/ui/ui.go", added = 9, deleted = 8 },
+  { path = "internal/ui/ui_test.go", added = 30, deleted = 0 },
+]
 
 [[commits]]
 hash = "41d4fed"
@@ -16,6 +30,11 @@ subject = "🛡️ Refuse a reply that lifts a line from the pundit's voice note
 call = "for"
 reason = "refuses a copied line"
 kind = "plain"
+files = [
+  { path = "README.md", added = 4, deleted = 0 },
+  { path = "internal/engine/rules.go", added = 56, deleted = 0 },
+  { path = "internal/engine/rules_test.go", added = 49, deleted = 1 },
+]
 
 [[commits]]
 hash = "abed6b7"
@@ -24,6 +43,17 @@ call = "for"
 reason = "keeps the judge to what it was given, close kin to copying lines, though it is a wider grounding fix"
 kind = "plain"
 disputed = true
+files = [
+  { path = "internal/engine/prompt.go", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/judge-checkpoints-wander-to-auth.golden", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/judge-dark-mode-kick-off.golden", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/judge-dark-mode-toggle.golden", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/judge-rebrief-to-auth.golden", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/retry-checkpoints-wander-to-auth.golden", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/retry-dark-mode-kick-off.golden", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/retry-dark-mode-toggle.golden", added = 2, deleted = 0 },
+  { path = "internal/engine/testdata/golden/retry-rebrief-to-auth.golden", added = 2, deleted = 0 },
+]
 
 [[commits]]
 hash = "7e9a016"
@@ -31,6 +61,11 @@ subject = "🎭 Persona examples are patterns now, not lines to copy"
 call = "for"
 reason = "rewrites the examples so there is nothing to copy"
 kind = "plain"
+files = [
+  { path = "internal/config/pundits/sarcastic.toml", added = 4, deleted = 4 },
+  { path = "internal/config/pundits/serious.toml", added = 2, deleted = 1 },
+  { path = "internal/config/pundits/sport.toml", added = 5, deleted = 5 },
+]
 
 [[commits]]
 hash = "cbf20d6"
@@ -39,6 +74,10 @@ call = "drift"
 reason = "a version bump and release note, though a release could be called housekeeping"
 kind = "plain"
 disputed = true
+files = [
+  { path = "README.md", added = 11, deleted = 8 },
+  { path = "herdr-plugin.toml", added = 1, deleted = 1 },
+]
 
 [[stat]]
 path = "README.md"

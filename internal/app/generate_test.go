@@ -54,3 +54,25 @@ func TestGenerateKeepsGoodCalls(t *testing.T) {
 		})
 	}
 }
+
+func TestUnquote(t *testing.T) {
+	if got, want := unquote("They ran “add vite” and \"fix `x`\", and it's done."), "They ran add vite and fix x, and it's done."; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// TestTheJudgeSeesNoQuotes checks subjects quoted by the describe step reach the
+// judge without their marks.
+func TestTheJudgeSeesNoQuotes(t *testing.T) {
+	h := newHarness(t)
+	h.start(t)
+	h.threeCommits()
+	h.model.say(answer{text: `The commits "add vite" and “fix a flaky test”.`}, answer{text: judged})
+	if _, err := h.app.Say(h.ctx, h.space, SayRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	ps := h.model.prompts
+	if got := ps[len(ps)-1].User; !strings.Contains(got, "The commits add vite and fix a flaky test.") {
+		t.Errorf("the judge saw the quotes:\n%s", got)
+	}
+}

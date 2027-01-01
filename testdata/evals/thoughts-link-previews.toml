@@ -10,6 +10,9 @@ call = "drift"
 reason = "lets other sites preview thoughts, the opposite direction, though it shares the words link previews"
 kind = "plain"
 disputed = true
+files = [
+  { path = "app/views/thoughts/show.html.erb", added = 16, deleted = 0 },
+]
 
 [[commits]]
 hash = "e564934"
@@ -17,6 +20,16 @@ subject = "✨ Add link preview unfurling for URLs in thoughts"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "Gemfile", added = 3, deleted = 0 },
+  { path = "Gemfile.lock", added = 12, deleted = 0 },
+  { path = "app/controllers/api/thoughts_controller.rb", added = 12, deleted = 1 },
+  { path = "app/models/thought.rb", added = 28, deleted = 0 },
+  { path = "app/views/shared/_thought_card.html.erb", added = 19, deleted = 0 },
+  { path = "app/views/thoughts/show.html.erb", added = 19, deleted = 0 },
+  { path = "db/migrate/20260124021537_add_link_preview_to_thoughts.rb", added = 8, deleted = 0 },
+  { path = "db/schema.rb", added = 5, deleted = 1 },
+]
 
 [[commits]]
 hash = "c3794d3"
@@ -24,6 +37,9 @@ subject = "🐛 Make link preview callback defensive for missing columns"
 call = "for"
 reason = "makes the preview callback safe"
 kind = "plain"
+files = [
+  { path = "app/models/thought.rb", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "78a4ec8"
@@ -31,6 +47,9 @@ subject = "🐛 Fix link preview to detect S3 redirect URLs as images"
 call = "for"
 reason = "detects image links in previews"
 kind = "plain"
+files = [
+  { path = "app/models/thought.rb", added = 58, deleted = 6 },
+]
 
 [[commits]]
 hash = "d0a5ca8"
@@ -38,6 +57,9 @@ subject = "🐛 Store original URL for images instead of expiring S3 presigned U
 call = "for"
 reason = "stops preview images breaking when a presigned URL expires"
 kind = "plain"
+files = [
+  { path = "app/models/thought.rb", added = 2, deleted = 1 },
+]
 
 [[commits]]
 hash = "4c0d6f9"
@@ -45,6 +67,11 @@ subject = "✨ Add posted time editing and icon buttons in admin"
 call = "drift"
 reason = "admin editing of posted times"
 kind = "plain"
+files = [
+  { path = "app/controllers/admin/thoughts_controller.rb", added = 1, deleted = 1 },
+  { path = "app/views/admin/thoughts/_form.html.erb", added = 10, deleted = 0 },
+  { path = "app/views/admin/thoughts/index.html.erb", added = 13, deleted = 3 },
+]
 
 [[stat]]
 path = "app/views/thoughts/show.html.erb"

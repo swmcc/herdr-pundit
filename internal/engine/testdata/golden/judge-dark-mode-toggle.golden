@@ -57,15 +57,13 @@ SCORE BEFORE THESE COMMITS: BRIEF 0-2 DRIFT · 70'
 WHAT THE NEW COMMITS DID (written without seeing the brief):
 Added a button to the header that switches the theme, with a new script behind it. The chosen theme is saved in the browser so it survives a reload. Added a moon icon.
 
-NEW COMMITS (oldest first):
+NEW COMMITS (oldest first, each with the files it changed):
 5f6a7b8 add theme toggle button to header
+   src/_includes/partials/header.njk | +12 -1
+   src/assets/js/theme.js | +21 -0
+   src/assets/icons/moon.svg | binary
 c3d4e5f persist theme choice in localStorage
-
-FILES CHANGED:
-src/_includes/partials/header.njk | +12 -1
-src/assets/js/theme.js | +38 -0
-src/assets/icons/moon.svg | binary
-3 files changed, +50 -1
+   src/assets/js/theme.js | +17 -0
 
 Call each of the 2 new commits against the brief, then write your reply as the sport pundit. Answer with this JSON object, filled in:
 {"calls":[{"commit":"5f6a7b8","subject":"add theme toggle button to header","call":"<call>"},{"commit":"c3d4e5f","subject":"persist theme choice in localStorage","call":"<call>"}],"reply":"<reply>"}

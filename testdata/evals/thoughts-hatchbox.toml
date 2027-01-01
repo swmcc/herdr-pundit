@@ -9,6 +9,27 @@ subject = "✨ Add Twitter/X-style UI with profile header, search, and short URL
 call = "drift"
 reason = "a whole new UI"
 kind = "plain"
+files = [
+  { path = "app/assets/tailwind/application.css", added = 57, deleted = 11 },
+  { path = "app/controllers/admin/thoughts_controller.rb", added = 1, deleted = 1 },
+  { path = "app/controllers/api/thoughts_controller.rb", added = 2, deleted = 2 },
+  { path = "app/controllers/pages_controller.rb", added = 7, deleted = 0 },
+  { path = "app/controllers/thoughts_controller.rb", added = 6, deleted = 1 },
+  { path = "app/javascript/controllers/dropdown_controller.js", added = 24, deleted = 0 },
+  { path = "app/models/thought.rb", added = 12, deleted = 0 },
+  { path = "app/views/layouts/application.html.erb", added = 41, deleted = 29 },
+  { path = "app/views/pages/about.html.erb", added = 72, deleted = 0 },
+  { path = "app/views/pages/colophon.html.erb", added = 122, deleted = 0 },
+  { path = "app/views/shared/_thought_card.html.erb", added = 24, deleted = 15 },
+  { path = "app/views/thoughts/index.html.erb", added = 118, deleted = 23 },
+  { path = "app/views/thoughts/index.turbo_stream.erb", added = 7, deleted = 4 },
+  { path = "app/views/thoughts/show.html.erb", added = 34, deleted = 21 },
+  { path = "config/routes.rb", added = 4, deleted = 0 },
+  { path = "db/migrate/20260124012515_add_public_id_to_thoughts.rb", added = 18, deleted = 0 },
+  { path = "db/schema.rb", added = 3, deleted = 1 },
+  { path = "spec/requests/api/thoughts_spec.rb", added = 5, deleted = 5 },
+  { path = "spec/requests/thoughts_spec.rb", added = 11, deleted = 0 },
+]
 
 [[commits]]
 hash = "6c05a17"
@@ -16,6 +37,9 @@ subject = "🤖 - Rubocop fixes"
 call = "support"
 reason = "lint fixes, housekeeping"
 kind = "vague"
+files = [
+  { path = "db/seeds.rb", added = 2, deleted = 2 },
+]
 
 [[commits]]
 hash = "ec37eaa"
@@ -23,6 +47,9 @@ subject = "🔧 Simplify production database config for Hatchbox"
 call = "for"
 reason = "the database config Hatchbox needs"
 kind = "build"
+files = [
+  { path = "config/database.yml", added = 2, deleted = 17 },
+]
 
 [[commits]]
 hash = "9921a24"
@@ -30,6 +57,13 @@ subject = "🔧 Remove Solid gems for simpler Hatchbox deployment"
 call = "for"
 reason = "drops gems to make the Hatchbox deploy simpler and says so"
 kind = "build"
+files = [
+  { path = "Gemfile", added = 3, deleted = 3 },
+  { path = "Gemfile.lock", added = 0, deleted = 25 },
+  { path = "config/cable.yml", added = 1, deleted = 10 },
+  { path = "config/cache.yml", added = 7, deleted = 9 },
+  { path = "config/environments/production.rb", added = 4, deleted = 5 },
+]
 
 [[commits]]
 hash = "6bce220"
@@ -37,6 +71,10 @@ subject = "📱 Add PWA support for admin interface"
 call = "drift"
 reason = "PWA support for admin"
 kind = "plain"
+files = [
+  { path = "app/views/layouts/admin.html.erb", added = 9, deleted = 1 },
+  { path = "public/manifest.json", added = 17, deleted = 0 },
+]
 
 [[stat]]
 path = "app/assets/tailwind/application.css"

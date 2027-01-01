@@ -19,7 +19,8 @@ person.
 Twenty to fifty cases in `testdata/evals/`, each one file:
 
 - a brief, and optionally a chain of checkpoints and rebriefs
-- a batch of commits with subjects and a diff stat, real where possible
+- a batch of commits with subjects, the files each one changed and the combined diff
+  stat, real where possible
 - the call a person would make on each commit, with a one-line reason
 - tags for the hard kinds, so results can be broken down
 
@@ -62,6 +63,11 @@ reason = "a build tool change the brief never asked for"
 kind = "build"
 # True when a reasonable person could call it the other way.
 disputed = false
+# What this commit changed by itself. If any commit in a case has no files, the judge
+# gets the batch's diff stat instead, as it does for a squash.
+files = [
+  { path = "vite.config.ts", added = 40, deleted = 0 },
+]
 
 # The batch's diff stat, one entry per file.
 [[stat]]

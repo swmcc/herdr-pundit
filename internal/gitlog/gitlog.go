@@ -1,5 +1,5 @@
 // Package gitlog reads what's been committed since the pundit last spoke: commit
-// subjects and the combined diff stat, and nothing else.
+// subjects and the diff stats, and nothing else.
 //
 // It never reads a diff, and nothing it returns is from a commit body except the
 // subjects a squash lists. The pundit sees subjects and file names only, because
@@ -102,37 +102,53 @@ func Branch(ctx context.Context, dir string) (string, error) {
 // isn't counted twice. A squash shows up as the commits it lists, or as itself if
 // it doesn't list any. A squash and the commits it was made from do both show up
 // if both are in the range, because nothing in git ties them together. If all that's new is a merge of commits from already has,
-// the batch is empty. The stat is tree to tree, so it's the same either way.
+// the batch is empty. The stat is tree to tree, so it's the same either way. Files is
+// what each commit changed by itself.
 func Since(ctx context.Context, dir, from string) (engine.Batch, error) {
-	head, err := Head(ctx, dir)
-	if err != nil {
-		return engine.Batch{}, err
+	batch, rangeArg, err := since(ctx, dir, from)
+	if err != nil || len(batch.Commits) == 0 {
+		return batch, err
 	}
-	batch := engine.Batch{From: from, To: head}
-
 	base := from
 	if from == "" {
 		if base, err = emptyTree(ctx, dir); err != nil {
 			return engine.Batch{}, err
 		}
-	} else if err := checkReachable(ctx, dir, from, head); err != nil {
+	}
+	if batch.Stat, err = numstat(ctx, dir, base, batch.To); err != nil {
 		return engine.Batch{}, err
 	}
-
-	rangeArg := "HEAD"
-	if from != "" {
-		rangeArg = from + "..HEAD"
-	}
-	if batch.Commits, err = commits(ctx, dir, rangeArg); err != nil {
-		return engine.Batch{}, err
-	}
-	if len(batch.Commits) == 0 {
-		return batch, nil
-	}
-	if batch.Stat, err = numstat(ctx, dir, base, head); err != nil {
+	if batch.Files, err = perCommit(ctx, dir, rangeArg); err != nil {
 		return engine.Batch{}, err
 	}
 	return batch, nil
+}
+
+// Commits is the commits Since would return, without reading what they changed. It's
+// for a git hook, which can't keep you waiting while a big range is compared.
+func Commits(ctx context.Context, dir, from string) ([]engine.Commit, error) {
+	batch, _, err := since(ctx, dir, from)
+	return batch.Commits, err
+}
+
+// since is the batch without its files, and the range it covers.
+func since(ctx context.Context, dir, from string) (engine.Batch, string, error) {
+	head, err := Head(ctx, dir)
+	if err != nil {
+		return engine.Batch{}, "", err
+	}
+	rangeArg := "HEAD"
+	if from != "" {
+		if err := checkReachable(ctx, dir, from, head); err != nil {
+			return engine.Batch{}, "", err
+		}
+		rangeArg = from + "..HEAD"
+	}
+	list, err := commits(ctx, dir, rangeArg)
+	if err != nil {
+		return engine.Batch{}, "", err
+	}
+	return engine.Batch{From: from, To: head, Commits: list}, rangeArg, nil
 }
 
 // Root returns the full hash of the first commit on HEAD's first parent line.
@@ -192,7 +208,7 @@ func checkReachable(ctx context.Context, dir, from, head string) error {
 // own there. Each gets the squash's with its place in the list, like a41c9e2.1,
 // because every commit in a batch needs a different one.
 func commits(ctx context.Context, dir, rangeArg string) ([]engine.Commit, error) {
-	out, err := git(ctx, dir, "log", "--no-merges", "--topo-order", "--reverse", "-z",
+	out, err := git(ctx, dir, "log", "--no-show-signature", "--no-merges", "--topo-order", "--reverse", "-z",
 		"--format=%h%x00%s%x00%b%x00%ct", "--end-of-options", rangeArg)
 	if err != nil {
 		return nil, fmt.Errorf("listing commits %s in %s: %w", rangeArg, dir, err)
@@ -221,44 +237,84 @@ func commits(ctx context.Context, dir, rangeArg string) ([]engine.Commit, error)
 	return list, nil
 }
 
-// numstat is git diff --numstat between two trees. With -z each file is
-// "added\tdeleted\tpath\0", or "added\tdeleted\t\0old\0new\0" for a rename.
-// Binary files have "-" for both counts.
+// numstat is git diff --numstat between two trees.
 func numstat(ctx context.Context, dir, from, to string) ([]engine.FileStat, error) {
 	out, err := git(ctx, dir, "diff", "--numstat", "-z", "--find-renames",
 		"--no-ext-diff", "--no-textconv", "--end-of-options", from, to)
 	if err != nil {
 		return nil, fmt.Errorf("reading the diff stat in %s: %w", dir, err)
 	}
-	fields := splitNUL(out)
-	var stats []engine.FileStat
-	for i := 0; i < len(fields); i++ {
-		parts := strings.SplitN(fields[i], "\t", 3)
-		if len(parts) != 3 {
-			return nil, fmt.Errorf("reading the diff stat in %s: unexpected line %q", dir, fields[i])
+	stats, _, err := parseStat(splitNUL(out))
+	if err != nil {
+		return nil, fmt.Errorf("reading the diff stat in %s: %w", dir, err)
+	}
+	return stats, nil
+}
+
+// commitMark starts each commit's record in the output perCommit reads. A file's
+// record starts with its counts, so nothing in one can be taken for it.
+const commitMark = "\x01"
+
+// perCommit is what each commit in rangeArg changed by itself, by its short hash,
+// leaving out merges.
+func perCommit(ctx context.Context, dir, rangeArg string) (map[string][]engine.FileStat, error) {
+	out, err := git(ctx, dir, "log", "--no-show-signature", "--root", "--no-merges", "-z", "--format=%x01%h", "--numstat", "--find-renames",
+		"--no-ext-diff", "--no-textconv", "--end-of-options", rangeArg)
+	if err != nil {
+		return nil, fmt.Errorf("reading what each commit changed in %s: %w", dir, err)
+	}
+	files := map[string][]engine.FileStat{}
+	for fields := splitNUL(out); len(fields) > 0; {
+		hash, ok := strings.CutPrefix(fields[0], commitMark)
+		if !ok {
+			return nil, fmt.Errorf("reading what each commit changed in %s: unexpected record %q", dir, fields[0])
 		}
+		if fields = fields[1:]; len(fields) > 0 {
+			// git puts a newline between a commit and its files.
+			fields[0] = strings.TrimPrefix(fields[0], "\n")
+		}
+		if files[hash], fields, err = parseStat(fields); err != nil {
+			return nil, fmt.Errorf("reading what %s changed in %s: %w", hash, dir, err)
+		}
+	}
+	return files, nil
+}
+
+// parseStat reads files from --numstat -z output, up to the end or the next commit,
+// and returns what's left. Each file is "added\tdeleted\tpath\0", or
+// "added\tdeleted\t\0old\0new\0" for a rename. Binary files have "-" for both
+// counts.
+func parseStat(fields []string) ([]engine.FileStat, []string, error) {
+	var stats []engine.FileStat
+	for len(fields) > 0 && !strings.HasPrefix(fields[0], commitMark) {
+		parts := strings.SplitN(fields[0], "\t", 3)
+		if len(parts) != 3 {
+			return nil, nil, fmt.Errorf("unexpected line %q", fields[0])
+		}
+		fields = fields[1:]
 		fs := engine.FileStat{Path: parts[2]}
 		if fs.Path == "" {
 			// A rename: the old and new paths follow. Keep the new one.
-			if i+2 >= len(fields) {
-				return nil, fmt.Errorf("reading the diff stat in %s: truncated rename", dir)
+			if len(fields) < 2 {
+				return nil, nil, errors.New("truncated rename")
 			}
-			fs.Path = fields[i+2]
-			i += 2
+			fs.Path = fields[1]
+			fields = fields[2:]
 		}
 		if parts[0] == "-" && parts[1] == "-" {
 			fs.Binary = true
 		} else {
+			var err error
 			if fs.Added, err = strconv.Atoi(parts[0]); err != nil {
-				return nil, fmt.Errorf("reading the diff stat for %s: %w", fs.Path, err)
+				return nil, nil, fmt.Errorf("the count for %s: %w", fs.Path, err)
 			}
 			if fs.Deleted, err = strconv.Atoi(parts[1]); err != nil {
-				return nil, fmt.Errorf("reading the diff stat for %s: %w", fs.Path, err)
+				return nil, nil, fmt.Errorf("the count for %s: %w", fs.Path, err)
 			}
 		}
 		stats = append(stats, fs)
 	}
-	return stats, nil
+	return stats, fields, nil
 }
 
 // emptyTree is the hash of the empty tree in this repository's object format, so

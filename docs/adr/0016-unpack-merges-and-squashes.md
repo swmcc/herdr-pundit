@@ -46,6 +46,10 @@ The first consequence below is where that can slip.
   There's no limit on how many, so a big one may be more than a small model can call.
 - Squash a branch, merge `main` back into it and carry on, and the same work is
   called twice: as the original commits and as the ones the squash lists.
+- A fix made in the merge itself, like a conflict, isn't shown to the judge, because the
+  files it sees are listed by commit and a merge isn't one of them.
+- Git only knows what a whole squash changed. A batch with one in it gets the files of
+  the batch, not of each commit.
 - Merge, squash and rebase workflows score the same work the same way, when the
   squash lists its commits.
 

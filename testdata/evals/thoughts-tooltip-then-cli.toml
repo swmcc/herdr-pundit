@@ -9,6 +9,9 @@ subject = "✅ Add system tests for source icon display"
 call = "support"
 reason = "tests the source icon the tooltip sits on"
 kind = "tests"
+files = [
+  { path = "spec/system/public_timeline_spec.rb", added = 44, deleted = 0 },
+]
 
 [[commits]]
 hash = "1259278"
@@ -16,6 +19,12 @@ subject = "🐛 Fix tooltip using SVG title element for cross-browser support"
 call = "for"
 reason = "the tooltip"
 kind = "plain"
+files = [
+  { path = "app/views/shared/_source_icon.html.erb", added = 8, deleted = 4 },
+  { path = "app/views/shared/_thought_card.html.erb", added = 1, deleted = 1 },
+  { path = "app/views/thoughts/show.html.erb", added = 1, deleted = 1 },
+  { path = "spec/system/public_timeline_spec.rb", added = 24, deleted = 14 },
+]
 
 [[commits]]
 hash = "62e179d"
@@ -23,6 +32,12 @@ subject = "🐛 Fix tooltip by using HTML title attribute with pointer-events-no
 call = "for"
 reason = "makes the tooltip work"
 kind = "plain"
+files = [
+  { path = "app/views/shared/_source_icon.html.erb", added = 4, deleted = 12 },
+  { path = "app/views/shared/_thought_card.html.erb", added = 1, deleted = 1 },
+  { path = "app/views/thoughts/show.html.erb", added = 1, deleted = 1 },
+  { path = "spec/system/public_timeline_spec.rb", added = 9, deleted = 10 },
+]
 
 [[commits]]
 hash = "807a3ba"
@@ -30,6 +45,9 @@ subject = "✨ Add CLI script for posting thoughts"
 call = "drift"
 reason = "a new CLI for posting"
 kind = "plain"
+files = [
+  { path = "bin/thought", added = 264, deleted = 0 },
+]
 
 [[commits]]
 hash = "bcf607d"
@@ -37,6 +55,9 @@ subject = "📚 Add CLI documentation"
 call = "drift"
 reason = "docs for the CLI"
 kind = "docs"
+files = [
+  { path = "doc/cli.md", added = 213, deleted = 0 },
+]
 
 [[commits]]
 hash = "e1c9cc4"
@@ -44,6 +65,10 @@ subject = "🐛 Detect thought-cli User-Agent as CLI source"
 call = "drift"
 reason = "source detection for the CLI, not the tooltip"
 kind = "plain"
+files = [
+  { path = "app/controllers/concerns/source_detectable.rb", added = 1, deleted = 1 },
+  { path = "spec/controllers/concerns/source_detectable_spec.rb", added = 8, deleted = 0 },
+]
 
 [[stat]]
 path = "spec/system/public_timeline_spec.rb"

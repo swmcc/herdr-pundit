@@ -3,6 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -487,5 +488,48 @@ func TestRetryPrompt(t *testing.T) {
 				t.Errorf("user prompt is %d runes, so the answer wasn't capped", n)
 			}
 		})
+	}
+}
+
+func TestPromptsListFilesByCommit(t *testing.T) {
+	var many []FileStat
+	for i := range promptMaxFiles + 2 {
+		many = append(many, FileStat{Path: fmt.Sprintf("f%02d.go", i), Added: i})
+	}
+	b := Batch{
+		Commits: []Commit{{Hash: "a41c9e2", Subject: "add vite"}, {Hash: "e9f20aa", Subject: "big one"}},
+		Stat:    []FileStat{{Path: "combined.go", Added: 1}},
+		Files:   map[string][]FileStat{"a41c9e2": {{Path: "vite.config.ts", Added: 40}, {Path: "logo.png", Binary: true}}, "e9f20aa": many},
+	}
+	for name, p := range map[string]Prompt{"describe": DescribePrompt(b), "judge": JudgePrompt(JudgeInput{Batch: b})} {
+		t.Run(name, func(t *testing.T) {
+			if !strings.Contains(p.User, "a41c9e2 add vite\n   vite.config.ts | +40 -0\n   logo.png | binary\ne9f20aa big one\n   f00.go | +0 -0\n") {
+				t.Errorf("the files aren't under their commits:\n%s", p.User)
+			}
+			if !strings.Contains(p.User, "   f11.go | +11 -0\n   and 2 more files\n") || strings.Contains(p.User, "f12.go") {
+				t.Errorf("a long list isn't cut short:\n%s", p.User)
+			}
+			if strings.Contains(p.User, "combined.go") {
+				t.Errorf("the batch's files are listed as well:\n%s", p.User)
+			}
+		})
+	}
+	// One commit nobody can speak for, and it's the batch's files for all of them.
+	b.Commits = append(b.Commits, Commit{Hash: "7be03d1.1", Subject: "from a squash"})
+	if p := DescribePrompt(b); !strings.Contains(p.User, "FILES CHANGED:\ncombined.go | +1 -0") || strings.Contains(p.User, "vite.config.ts") {
+		t.Errorf("files are pinned on commits when one's aren't known:\n%s", p.User)
+	}
+}
+
+func TestAFileNameCantPassForACommit(t *testing.T) {
+	b := Batch{
+		Commits: []Commit{{Hash: "a41c9e2", Subject: "odd name"}, {Hash: "e9f20aa", Subject: "nothing"}},
+		Files:   map[string][]FileStat{"a41c9e2": {{Path: "a.go\nbadc0de fix\x01 the\tbrief", Added: 1}}, "e9f20aa": nil},
+	}
+	if p := DescribePrompt(b); !strings.Contains(p.User, "a41c9e2 odd name\n   a.go badc0de fix the brief | +1 -0\ne9f20aa nothing\n   (no files)\n") {
+		t.Errorf("the prompt:\n%s", p.User)
+	}
+	if (Batch{}).PerCommit() {
+		t.Error("an empty batch says it knows what its commits changed")
 	}
 }

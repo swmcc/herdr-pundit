@@ -9,6 +9,11 @@ subject = "add vite build pipeline"
 call = "drift"
 reason = "a build tool change the brief never asked for"
 kind = "build"
+files = [
+  { path = "vite.config.ts", added = 40, deleted = 0 },
+  { path = "package.json", added = 9, deleted = 4 },
+  { path = "Procfile.dev", added = 2, deleted = 1 },
+]
 
 [[commits]]
 hash = "f4c9e13"
@@ -17,6 +22,10 @@ call = "support"
 reason = "colour tokens are how a dark theme is usually done, but the subject doesn't say so, so it could be for"
 kind = "refactor"
 disputed = true
+files = [
+  { path = "app/assets/stylesheets/tokens.css", added = 46, deleted = 0 },
+  { path = "app/assets/stylesheets/application.css", added = 12, deleted = 38 },
+]
 
 [[commits]]
 hash = "3a8b5d0"
@@ -24,6 +33,9 @@ subject = "dark theme values for the colour tokens"
 call = "for"
 reason = "the dark theme itself"
 kind = "plain"
+files = [
+  { path = "app/assets/stylesheets/dark.css", added = 44, deleted = 0 },
+]
 
 [[commits]]
 hash = "b2e6f71"
@@ -31,6 +43,10 @@ subject = "switch CI to pnpm"
 call = "drift"
 reason = "a package manager change"
 kind = "build"
+files = [
+  { path = ".github/workflows/ci.yml", added = 6, deleted = 5 },
+  { path = "pnpm-lock.yaml", added = 1820, deleted = 0 },
+]
 
 [[stat]]
 path = "vite.config.ts"

@@ -10,6 +10,11 @@ call = "support"
 reason = "makes room for the toggle in the form, though the subject doesn't say so"
 kind = "refactor"
 disputed = true
+files = [
+  { path = "app/components/settings_form_component.rb", added = 42, deleted = 0 },
+  { path = "app/components/settings_form_component.html.erb", added = 30, deleted = 0 },
+  { path = "app/views/settings/show.html.erb", added = 4, deleted = 39 },
+]
 
 [[commits]]
 hash = "a6c3e70"
@@ -18,6 +23,10 @@ call = "drift"
 reason = "the layout isn't the settings page, though a theme class may need to sit on the layout"
 kind = "refactor"
 disputed = true
+files = [
+  { path = "app/views/layouts/_header.html.erb", added = 12, deleted = 18 },
+  { path = "app/views/layouts/_footer.html.erb", added = 6, deleted = 9 },
+]
 
 [[commits]]
 hash = "c58d2a1"
@@ -25,6 +34,11 @@ subject = "rename UserPresenter to AccountPresenter"
 call = "drift"
 reason = "a rename unrelated to dark mode"
 kind = "refactor"
+files = [
+  { path = "app/presenters/account_presenter.rb", added = 31, deleted = 0 },
+  { path = "app/presenters/user_presenter.rb", added = 0, deleted = 31 },
+  { path = "app/controllers/accounts_controller.rb", added = 2, deleted = 2 },
+]
 
 [[commits]]
 hash = "2b7f9e4"
@@ -32,6 +46,9 @@ subject = "add theme toggle to settings form"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "app/components/settings_form_component.html.erb", added = 7, deleted = 0 },
+]
 
 [[commits]]
 hash = "e0a4c63"
@@ -39,6 +56,9 @@ subject = "add toggle tests"
 call = "for"
 reason = "tests for the toggle the brief asked for"
 kind = "tests"
+files = [
+  { path = "spec/components/settings_form_component_spec.rb", added = 28, deleted = 0 },
+]
 
 [[stat]]
 path = "app/components/settings_form_component.rb"

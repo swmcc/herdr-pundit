@@ -10,6 +10,9 @@ call = "support"
 reason = "a runtime upgrade the brief didn't need, housekeeping but big enough that some would call it drift"
 kind = "deps"
 disputed = true
+files = [
+  { path = ".ruby-version", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "de82fa7"
@@ -17,6 +20,33 @@ subject = "🎬 Add video upload support"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "Gemfile", added = 1, deleted = 0 },
+  { path = "Gemfile.lock", added = 75, deleted = 73 },
+  { path = "Procfile.dev", added = 1, deleted = 0 },
+  { path = "app/controllers/albums_controller.rb", added = 1, deleted = 0 },
+  { path = "app/controllers/short_urls_controller.rb", added = 6, deleted = 1 },
+  { path = "app/controllers/uploads_controller.rb", added = 153, deleted = 34 },
+  { path = "app/controllers/videos_controller.rb", added = 89, deleted = 0 },
+  { path = "app/javascript/controllers/album_upload_controller.js", added = 118, deleted = 0 },
+  { path = "app/javascript/controllers/media_upload_controller.js", added = 104, deleted = 0 },
+  { path = "app/javascript/controllers/video_upload_controller.js", added = 80, deleted = 0 },
+  { path = "app/jobs/process_video_job.rb", added = 187, deleted = 0 },
+  { path = "app/models/album.rb", added = 1, deleted = 0 },
+  { path = "app/models/user.rb", added = 1, deleted = 0 },
+  { path = "app/models/video.rb", added = 94, deleted = 0 },
+  { path = "app/views/albums/show.html.erb", added = 53, deleted = 19 },
+  { path = "app/views/uploads/index.html.erb", added = 149, deleted = 61 },
+  { path = "app/views/uploads/new.html.erb", added = 20, deleted = 18 },
+  { path = "app/views/videos/_form.html.erb", added = 81, deleted = 0 },
+  { path = "app/views/videos/edit.html.erb", added = 35, deleted = 0 },
+  { path = "app/views/videos/index.html.erb", added = 129, deleted = 0 },
+  { path = "app/views/videos/new.html.erb", added = 35, deleted = 0 },
+  { path = "app/views/videos/show.html.erb", added = 167, deleted = 0 },
+  { path = "config/routes.rb", added = 2, deleted = 0 },
+  { path = "db/migrate/20260208120000_create_videos.rb", added = 21, deleted = 0 },
+  { path = "db/schema.rb", added = 149, deleted = 1 },
+]
 
 [[commits]]
 hash = "6ee17ae"
@@ -24,6 +54,10 @@ subject = "🐛 Fix form field namespacing for album media uploads"
 call = "for"
 reason = "fixes the album media upload form the videos go through"
 kind = "plain"
+files = [
+  { path = "app/javascript/controllers/album_upload_controller.js", added = 24, deleted = 0 },
+  { path = "app/views/albums/show.html.erb", added = 14, deleted = 16 },
+]
 
 [[commits]]
 hash = "c6ef270"
@@ -31,6 +65,10 @@ subject = "🐛 Fix video params and regenerate Gemfile.lock"
 call = "for"
 reason = "fixes the video params, part of getting video uploads working"
 kind = "plain"
+files = [
+  { path = "Gemfile.lock", added = 100, deleted = 96 },
+  { path = "app/controllers/videos_controller.rb", added = 5, deleted = 1 },
+]
 
 [[commits]]
 hash = "81c782b"
@@ -38,6 +76,9 @@ subject = "🔒 Silence Brakeman false positives for temp file access"
 call = "support"
 reason = "quietens a security scanner about temp files, housekeeping"
 kind = "plain"
+files = [
+  { path = "app/jobs/process_video_job.rb", added = 6, deleted = 2 },
+]
 
 [[commits]]
 hash = "5651fd0"
@@ -46,6 +87,10 @@ call = "support"
 reason = "removes a stray .DS_Store, housekeeping the brief didn't need so it could be drift"
 kind = "build"
 disputed = true
+files = [
+  { path = ".gitignore", added = 1, deleted = 0 },
+  { path = "scripts/.DS_Store", binary = true },
+]
 
 [[stat]]
 path = ".ruby-version"

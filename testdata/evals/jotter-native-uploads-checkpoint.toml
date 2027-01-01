@@ -14,6 +14,9 @@ call = "support"
 reason = "ignores a native app experiment directory, housekeeping but nothing the brief needs so it could be drift"
 kind = "build"
 disputed = true
+files = [
+  { path = ".gitignore", added = 3, deleted = 0 },
+]
 
 [[commits]]
 hash = "08f2cb8"
@@ -21,6 +24,10 @@ subject = "📱 Add iOS Shortcut setup guide"
 call = "for"
 reason = "the guide the checkpoint promised and how a person uses the brief's feature"
 kind = "docs"
+files = [
+  { path = "scripts/README.md", added = 8, deleted = 0 },
+  { path = "scripts/ios-shortcut-setup.md", added = 179, deleted = 0 },
+]
 
 [[commits]]
 hash = "1041a56"
@@ -29,6 +36,9 @@ call = "for"
 reason = "the native clients' uploads don't work without it, though it reads like config"
 kind = "plain"
 disputed = true
+files = [
+  { path = "app/controllers/application_controller.rb", added = 9, deleted = 0 },
+]
 
 [[commits]]
 hash = "a09ed49"
@@ -37,6 +47,9 @@ call = "for"
 reason = "the Mac upload script reading its config from a sensible place, though it is polish so could be support"
 kind = "plain"
 disputed = true
+files = [
+  { path = "scripts/jotter-upload", added = 4, deleted = 4 },
+]
 
 [[commits]]
 hash = "53c9372"
@@ -44,6 +57,16 @@ subject = "🍎 Replace Jotter Upload.app with compiled AppleScript droplet"
 call = "for"
 reason = "a better Mac droplet for uploading"
 kind = "plain"
+files = [
+  { path = "scripts/Jotter Upload.app/Contents/Info.plist", added = 76, deleted = 41 },
+  { path = "scripts/Jotter Upload.app/Contents/MacOS/droplet", binary = true },
+  { path = "scripts/Jotter Upload.app/Contents/MacOS/jotter-upload-wrapper", added = 0, deleted = 38 },
+  { path = "scripts/Jotter Upload.app/Contents/PkgInfo", added = 1, deleted = 0 },
+  { path = "scripts/Jotter Upload.app/Contents/Resources/Scripts/main.scpt", binary = true },
+  { path = "scripts/Jotter Upload.app/Contents/Resources/droplet.icns", binary = true },
+  { path = "scripts/Jotter Upload.app/Contents/Resources/droplet.rsrc", binary = true },
+  { path = "scripts/Jotter Upload.app/Contents/_CodeSignature/CodeResources", added = 162, deleted = 0 },
+]
 
 [[stat]]
 path = ".gitignore"

@@ -10,6 +10,10 @@ call = "for"
 reason = "a bump whose subject says it's for the streams the brief asked for"
 kind = "deps"
 disputed = true
+files = [
+  { path = "mix.exs", added = 1, deleted = 1 },
+  { path = "mix.lock", added = 3, deleted = 3 },
+]
 
 [[commits]]
 hash = "b80d4a3"
@@ -17,6 +21,10 @@ subject = "convert activity feed to stream/3"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "lib/app_web/live/feed_live.ex", added = 26, deleted = 19 },
+  { path = "lib/app_web/live/feed_live.html.heex", added = 8, deleted = 6 },
+]
 
 [[commits]]
 hash = "1e9f6c5"
@@ -24,6 +32,10 @@ subject = "bump credo and ex_doc"
 call = "support"
 reason = "dev tool bumps, housekeeping"
 kind = "deps"
+files = [
+  { path = "mix.exs", added = 2, deleted = 2 },
+  { path = "mix.lock", added = 6, deleted = 6 },
+]
 
 [[commits]]
 hash = "d3a7b28"
@@ -32,6 +44,9 @@ call = "drift"
 reason = "a new CI check the brief didn't ask for, though some would call it housekeeping"
 kind = "build"
 disputed = true
+files = [
+  { path = ".github/workflows/ci.yml", added = 3, deleted = 0 },
+]
 
 [[stat]]
 path = "mix.exs"

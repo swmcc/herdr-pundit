@@ -9,6 +9,9 @@ subject = "🐛 Fix album edit form using non-existent nested route"
 call = "drift"
 reason = "fixes the album edit form in the browser, nothing to do with native uploads"
 kind = "plain"
+files = [
+  { path = "app/views/albums/_form.html.erb", added = 1, deleted = 1 },
+]
 
 [[commits]]
 hash = "12bea29"
@@ -17,6 +20,9 @@ call = "for"
 reason = "a script or Shortcut can only upload if the endpoint speaks JSON, but it is plumbing and could be called support"
 kind = "plain"
 disputed = true
+files = [
+  { path = "app/controllers/uploads_controller.rb", added = 29, deleted = 3 },
+]
 
 [[commits]]
 hash = "bdefc60"
@@ -24,6 +30,11 @@ subject = "🔓 Add CORS support for native app uploads"
 call = "for"
 reason = "the subject says it's for the native uploads, and they need it"
 kind = "plain"
+files = [
+  { path = "Gemfile", added = 3, deleted = 0 },
+  { path = "Gemfile.lock", added = 4, deleted = 0 },
+  { path = "config/initializers/cors.rb", added = 25, deleted = 0 },
+]
 
 [[commits]]
 hash = "2200943"
@@ -31,6 +42,13 @@ subject = "📤 Add macOS upload script and droplet app"
 call = "for"
 reason = "the Mac side of the brief"
 kind = "plain"
+files = [
+  { path = "scripts/Jotter Upload.app/Contents/Info.plist", added = 47, deleted = 0 },
+  { path = "scripts/Jotter Upload.app/Contents/MacOS/jotter-upload-wrapper", added = 38, deleted = 0 },
+  { path = "scripts/README.md", added = 90, deleted = 0 },
+  { path = "scripts/jotter-config.example", added = 8, deleted = 0 },
+  { path = "scripts/jotter-upload", added = 102, deleted = 0 },
+]
 
 [[commits]]
 hash = "87f111a"
@@ -38,6 +56,9 @@ subject = "🔌 Add base64 image upload support for iOS Shortcuts"
 call = "for"
 reason = "the iPhone side of the brief"
 kind = "plain"
+files = [
+  { path = "app/controllers/uploads_controller.rb", added = 47, deleted = 3 },
+]
 
 [[commits]]
 hash = "c1580be"
@@ -45,6 +66,9 @@ subject = "⬆️ Upgrade brakeman to 7.1.2"
 call = "support"
 reason = "a security tool bump, housekeeping the brief didn't ask for"
 kind = "deps"
+files = [
+  { path = "Gemfile.lock", added = 1, deleted = 1 },
+]
 
 [[stat]]
 path = "app/views/albums/_form.html.erb"

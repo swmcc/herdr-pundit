@@ -122,6 +122,14 @@ func TestSince(t *testing.T) {
 			{Path: "theme.css", Added: 2},
 			{Path: "ünïcode name.txt", Added: 1},
 		},
+		Files: map[string][]engine.FileStat{
+			r.shortHash(toggle): {{Path: "theme.css", Added: 2}},
+			r.shortHash(colours): {
+				{Path: "logo.png", Binary: true},
+				{Path: "theme.css", Added: 1, Deleted: 1},
+				{Path: "ünïcode name.txt", Added: 1},
+			},
+		},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Since:\n got %#v\nwant %#v", got, want)
@@ -406,5 +414,92 @@ func TestALingeringChildDoesntHoldUsUp(t *testing.T) {
 	}
 	if took := time.Since(start); took > 8*time.Second {
 		t.Errorf("it took %s to give up", took)
+	}
+}
+
+// TestSinceSaysWhatEachCommitChanged covers plain, empty, renamed, binary and merged
+// commits, and one from a squash.
+func TestSinceSaysWhatEachCommitChanged(t *testing.T) {
+	r := newRepo(t)
+	r.write("old.txt", "one\ntwo\nthree\nfour\n")
+	from := r.commit("before")
+	r.write("a b.txt", "a\n")
+	r.write("ünïcode.txt", "a\nb\n")
+	plain := r.commit("two files")
+	r.git("commit", "--quiet", "--allow-empty", "-m", "nothing at all")
+	empty := r.shortHash("HEAD")
+	r.git("mv", "old.txt", "new.txt")
+	renamed := r.commit("rename it")
+	r.git("switch", "--quiet", "-c", "side")
+	r.write("logo.png", "\x00\x01binary")
+	binary := r.commit("add the logo")
+	r.git("switch", "--quiet", "-")
+	r.write("main.txt", "m\n")
+	main := r.commit("meanwhile")
+	r.git("merge", "--quiet", "--no-ff", "-m", "merge side", "side")
+
+	got, err := Since(context.Background(), r.dir, from)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][]engine.FileStat{
+		r.shortHash(plain):   {{Path: "a b.txt", Added: 1}, {Path: "ünïcode.txt", Added: 2}},
+		empty:                nil,
+		r.shortHash(renamed): {{Path: "new.txt"}},
+		r.shortHash(binary):  {{Path: "logo.png", Binary: true}},
+		r.shortHash(main):    {{Path: "main.txt", Added: 1}},
+	}
+	if !reflect.DeepEqual(got.Files, want) {
+		t.Errorf("Files:\n got %#v\nwant %#v", got.Files, want)
+	}
+	if !got.PerCommit() {
+		t.Error("what every commit changed is known, and PerCommit says not")
+	}
+
+	r.write("c.txt", "c\n")
+	r.commitBody("Add things (#4)", "* add one thing\n\n* add another thing")
+	if got, err = Since(context.Background(), r.dir, from); err != nil {
+		t.Fatal(err)
+	}
+	if got.PerCommit() {
+		t.Errorf("a squash's commits can't be told apart, and PerCommit says they can: %s", subjects(got))
+	}
+}
+
+// TestSinceWhateverTheConfig sets what has git log say more or less than it's asked,
+// on a signed root commit with an awkward file name.
+func TestSinceWhateverTheConfig(t *testing.T) {
+	keygen, err := exec.LookPath("ssh-keygen")
+	if err != nil {
+		t.Skip("no ssh-keygen to sign a commit with")
+	}
+	key := filepath.Join(t.TempDir(), "key")
+	if out, err := exec.Command(keygen, "-q", "-t", "ed25519", "-N", "", "-f", key).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	r := newRepo(t)
+	r.git("config", "gpg.format", "ssh")
+	r.git("config", "user.signingkey", key)
+	r.git("config", "log.showSignature", "true")
+	r.git("config", "log.showRoot", "false")
+	name := "\x01odd\tname\n.txt"
+	r.write(name, "a\n")
+	r.git("add", "-A")
+	r.git("commit", "--quiet", "-S", "-m", "signed")
+	hash := r.shortHash("HEAD")
+
+	b, err := Since(context.Background(), r.dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Commits) != 1 || b.Commits[0].Hash != hash || b.Commits[0].Subject != "signed" {
+		t.Errorf("commits %+v", b.Commits)
+	}
+	if want := (map[string][]engine.FileStat{hash: {{Path: name, Added: 1}}}); !reflect.DeepEqual(b.Files, want) {
+		t.Errorf("files %#v, want %#v", b.Files, want)
+	}
+	only, err := Commits(context.Background(), r.dir, "")
+	if err != nil || !reflect.DeepEqual(only, b.Commits) {
+		t.Errorf("Commits = %+v, %v, want what Since has", only, err)
 	}
 }

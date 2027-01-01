@@ -60,7 +60,7 @@ func (a *App) Generate(ctx context.Context, r Request) (Generation, error) {
 	if err != nil {
 		return Generation{}, err
 	}
-	description := clean(answer, maxDescription)
+	description := clean(unquote(answer), maxDescription)
 
 	a.progress("Judging the commits against the brief")
 	now := a.now()
@@ -156,3 +156,11 @@ func (e *ModelError) Error() string {
 }
 
 func (e *ModelError) Unwrap() error { return e.Err }
+
+// quotes are the marks small models put round subjects, though the describe prompt
+// says not to. Apostrophes stay.
+var quotes = strings.NewReplacer(`"`, "", "“", "", "”", "", "«", "", "»", "", "`", "")
+
+// unquote takes the quotation marks out of a description, so a subject lifted whole
+// doesn't read as something the developer said.
+func unquote(s string) string { return quotes.Replace(s) }

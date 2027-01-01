@@ -10,6 +10,14 @@ call = "for"
 reason = "the email sending the digest is built on, though some would call it plumbing"
 kind = "plain"
 disputed = true
+files = [
+  { path = "backend/app/core/config.py", added = 5, deleted = 0 },
+  { path = "backend/app/main.py", added = 12, deleted = 3 },
+  { path = "backend/app/services/email.py", added = 179, deleted = 0 },
+  { path = "backend/requirements.txt", added = 4, deleted = 0 },
+  { path = "backend/tests/services/__init__.py", added = 1, deleted = 0 },
+  { path = "backend/tests/services/test_email.py", added = 271, deleted = 0 },
+]
 
 [[commits]]
 hash = "135b136"
@@ -17,6 +25,9 @@ subject = "🧪 Add test email script for mailview"
 call = "support"
 reason = "a script to try sending email"
 kind = "tests"
+files = [
+  { path = "backend/scripts/send_test_email.py", added = 115, deleted = 0 },
+]
 
 [[commits]]
 hash = "b56a6b3"
@@ -24,6 +35,13 @@ subject = "✨ Add daily watchlist email digest"
 call = "for"
 reason = "the brief itself"
 kind = "plain"
+files = [
+  { path = "backend/app/services/email.py", added = 82, deleted = 10 },
+  { path = "backend/app/tasks/email_notifications.py", added = 313, deleted = 0 },
+  { path = "backend/app/workers/celery_app.py", added = 7, deleted = 0 },
+  { path = "backend/scripts/test_watchlist_email.py", added = 57, deleted = 0 },
+  { path = "backend/tests/services/test_email.py", added = 104, deleted = 19 },
+]
 
 [[commits]]
 hash = "7fdebc3"
@@ -31,6 +49,9 @@ subject = "📸 Add mailview screenshot to docs"
 call = "support"
 reason = "a screenshot of the email in the docs"
 kind = "docs"
+files = [
+  { path = "docs/images/mailview-watchlist-email.png", binary = true },
+]
 
 [[commits]]
 hash = "51b17ea"
@@ -39,6 +60,11 @@ call = "support"
 reason = "a task runner for production, which is how the digest runs, though it is a general tool"
 kind = "build"
 disputed = true
+files = [
+  { path = "Makefile", added = 9, deleted = 0 },
+  { path = "backend/bin/__init__.py", added = 1, deleted = 0 },
+  { path = "backend/bin/run_task.py", added = 40, deleted = 0 },
+]
 
 [[commits]]
 hash = "dbf70ad"
@@ -46,6 +72,9 @@ subject = "⬆️ Upgrade FastAPI for mailview compatibility"
 call = "support"
 reason = "upgrades FastAPI for the mail preview tool"
 kind = "deps"
+files = [
+  { path = "backend/requirements.txt", added = 2, deleted = 2 },
+]
 
 [[stat]]
 path = "backend/app/core/config.py"

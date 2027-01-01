@@ -13,6 +13,9 @@ subject = "add export button to bookmarks page"
 call = "for"
 reason = "the button the checkpoint promised"
 kind = "plain"
+files = [
+  { path = "app/views/bookmarks/index.html.erb", added = 6, deleted = 0 },
+]
 
 [[commits]]
 hash = "9a4d7b3"
@@ -21,6 +24,9 @@ call = "support"
 reason = "reworks the export so big lists don't blow up, needed but not new behaviour, though it could be for"
 kind = "refactor"
 disputed = true
+files = [
+  { path = "app/controllers/exports_controller.rb", added = 18, deleted = 12 },
+]
 
 [[commits]]
 hash = "e18c6a0"
@@ -28,6 +34,9 @@ subject = "add request spec for csv export"
 call = "for"
 reason = "a test for the export the brief asked for"
 kind = "tests"
+files = [
+  { path = "spec/requests/exports_spec.rb", added = 41, deleted = 0 },
+]
 
 [[stat]]
 path = "app/views/bookmarks/index.html.erb"

@@ -22,6 +22,10 @@ call = "drift"
 reason = "reorganises the page the toggle lives on, which the brief didn't ask for, though it is the same page"
 kind = "wander"
 disputed = true
+files = [
+  { path = "app/views/settings/show.html.erb", added = 64, deleted = 41 },
+  { path = "app/views/settings/_tabs.html.erb", added = 22, deleted = 0 },
+]
 
 [[commits]]
 hash = "b71e04d"
@@ -29,6 +33,11 @@ subject = "add users index with search"
 call = "drift"
 reason = "a users list, nowhere near dark mode"
 kind = "wander"
+files = [
+  { path = "app/controllers/users_controller.rb", added = 31, deleted = 0 },
+  { path = "app/views/users/index.html.erb", added = 48, deleted = 0 },
+  { path = "config/routes.rb", added = 2, deleted = 0 },
+]
 
 [[commits]]
 hash = "c2d58e9"
@@ -36,6 +45,9 @@ subject = "require login for /users"
 call = "drift"
 reason = "auth for the users list"
 kind = "wander"
+files = [
+  { path = "app/controllers/application_controller.rb", added = 9, deleted = 1 },
+]
 
 [[commits]]
 hash = "8e0b3a7"
@@ -43,6 +55,9 @@ subject = "remember theme choice in a cookie"
 call = "for"
 reason = "keeps the toggle's choice between visits"
 kind = "plain"
+files = [
+  { path = "app/javascript/controllers/theme_controller.js", added = 14, deleted = 3 },
+]
 
 [[stat]]
 path = "app/views/settings/show.html.erb"

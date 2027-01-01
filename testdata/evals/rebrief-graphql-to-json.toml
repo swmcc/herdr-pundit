@@ -13,6 +13,9 @@ subject = "add absinthe schema for comments"
 call = "drift"
 reason = "more GraphQL after GraphQL was dropped"
 kind = "rebrief"
+files = [
+  { path = "lib/app_web/schema/comment_types.ex", added = 34, deleted = 0 },
+]
 
 [[commits]]
 hash = "c93b0d7"
@@ -21,6 +24,10 @@ call = "support"
 reason = "clears out the dropped approach, housekeeping, though it is undoing old work rather than serving the new brief"
 kind = "deps"
 disputed = true
+files = [
+  { path = "mix.exs", added = 0, deleted = 2 },
+  { path = "mix.lock", added = 0, deleted = 6 },
+]
 
 [[commits]]
 hash = "4a1d5e2"
@@ -28,6 +35,11 @@ subject = "add FeedController json index"
 call = "for"
 reason = "the JSON feed endpoint"
 kind = "rebrief"
+files = [
+  { path = "lib/app_web/router.ex", added = 3, deleted = 4 },
+  { path = "lib/app_web/controllers/feed_controller.ex", added = 21, deleted = 0 },
+  { path = "lib/app_web/controllers/feed_json.ex", added = 18, deleted = 0 },
+]
 
 [[commits]]
 hash = "f60c2b9"
@@ -35,6 +47,9 @@ subject = "feed json tests"
 call = "for"
 reason = "tests for the JSON feed the new brief asked for"
 kind = "tests"
+files = [
+  { path = "test/app_web/controllers/feed_controller_test.exs", added = 46, deleted = 0 },
+]
 
 [[stat]]
 path = "lib/app_web/schema/comment_types.ex"

@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -50,9 +51,11 @@ type Labelled struct {
 	Reason   string      `toml:"reason"`
 	Kind     string      `toml:"kind"`
 	Disputed bool        `toml:"disputed"`
+	// Files is what this commit changed by itself.
+	Files []Stat `toml:"files"`
 }
 
-// Stat is one line of the batch's diff stat.
+// Stat is one line of a diff stat, the batch's or a commit's.
 type Stat struct {
 	Path    string `toml:"path"`
 	Added   int    `toml:"added"`
@@ -169,7 +172,11 @@ func (c Case) validate() error {
 			return fmt.Errorf("commit %s has kind %q, not one of %s", l.Hash, l.Kind, strings.Join(Kinds, ", "))
 		}
 	}
-	for _, st := range c.Stat {
+	stats := slices.Clone(c.Stat)
+	for _, l := range c.Commits {
+		stats = append(stats, l.Files...)
+	}
+	for _, st := range stats {
 		if strings.TrimSpace(st.Path) == "" {
 			return errors.New("a stat line has no path")
 		}
@@ -220,9 +227,25 @@ func (c Case) Batch(start time.Time) engine.Batch {
 	for i, l := range c.Commits {
 		b.Commits = append(b.Commits, engine.Commit{Hash: l.Hash, Subject: l.Subject, When: start.Add(time.Duration(i+1) * time.Minute)})
 	}
-	for _, s := range c.Stat {
-		b.Stat = append(b.Stat, engine.FileStat{Path: s.Path, Added: s.Added, Deleted: s.Deleted, Binary: s.Binary})
+	b.Stat = fileStats(c.Stat)
+	for _, l := range c.Commits {
+		// A commit with none, like one out of a squash, leaves the prompt with the
+		// batch's files, as a real one would.
+		if len(l.Files) > 0 {
+			if b.Files == nil {
+				b.Files = map[string][]engine.FileStat{}
+			}
+			b.Files[l.Hash] = fileStats(l.Files)
+		}
 	}
 	b.To = c.Commits[len(c.Commits)-1].Hash
 	return b
+}
+
+func fileStats(stats []Stat) []engine.FileStat {
+	var fs []engine.FileStat
+	for _, s := range stats {
+		fs = append(fs, engine.FileStat{Path: s.Path, Added: s.Added, Deleted: s.Deleted, Binary: s.Binary})
+	}
+	return fs
 }

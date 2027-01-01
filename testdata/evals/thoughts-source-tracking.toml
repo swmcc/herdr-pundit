@@ -9,6 +9,10 @@ subject = "✨ Add source column to thoughts table"
 call = "for"
 reason = "the column source tracking is built on, part of the brief's work"
 kind = "plain"
+files = [
+  { path = "db/migrate/20260125183146_add_source_to_thoughts.rb", added = 5, deleted = 0 },
+  { path = "db/schema.rb", added = 2, deleted = 1 },
+]
 
 [[commits]]
 hash = "5d91a88"
@@ -16,6 +20,10 @@ subject = "✨ Add source detection logic and model validation"
 call = "for"
 reason = "working out the source"
 kind = "plain"
+files = [
+  { path = "app/controllers/concerns/source_detectable.rb", added = 32, deleted = 0 },
+  { path = "app/models/thought.rb", added = 12, deleted = 0 },
+]
 
 [[commits]]
 hash = "3d67213"
@@ -23,6 +31,10 @@ subject = "✨ Set source automatically when creating thoughts"
 call = "for"
 reason = "recording the source on every new thought"
 kind = "plain"
+files = [
+  { path = "app/controllers/admin/thoughts_controller.rb", added = 3, deleted = 0 },
+  { path = "app/controllers/api/thoughts_controller.rb", added = 4, deleted = 0 },
+]
 
 [[commits]]
 hash = "e32c9b7"
@@ -30,6 +42,11 @@ subject = "✨ Display source icon on thought card and detail page"
 call = "for"
 reason = "showing the source"
 kind = "plain"
+files = [
+  { path = "app/views/shared/_source_icon.html.erb", added = 23, deleted = 0 },
+  { path = "app/views/shared/_thought_card.html.erb", added = 5, deleted = 1 },
+  { path = "app/views/thoughts/show.html.erb", added = 7, deleted = 1 },
+]
 
 [[commits]]
 hash = "22dc563"
@@ -37,6 +54,11 @@ subject = "✅ Add tests for thought source tracking"
 call = "for"
 reason = "tests for the brief's own code"
 kind = "tests"
+files = [
+  { path = "spec/controllers/concerns/source_detectable_spec.rb", added = 110, deleted = 0 },
+  { path = "spec/models/thought_spec.rb", added = 45, deleted = 0 },
+  { path = "spec/requests/api/thoughts_spec.rb", added = 25, deleted = 0 },
+]
 
 [[commits]]
 hash = "9e1d1de"
@@ -44,6 +66,11 @@ subject = "🐛 Fix source icon partial not receiving local variable"
 call = "for"
 reason = "fixes the icon partial the feature added"
 kind = "plain"
+files = [
+  { path = "app/views/shared/_source_icon.html.erb", added = 3, deleted = 4 },
+  { path = "app/views/shared/_thought_card.html.erb", added = 1, deleted = 1 },
+  { path = "app/views/thoughts/show.html.erb", added = 1, deleted = 1 },
+]
 
 [[stat]]
 path = "db/migrate/20260125183146_add_source_to_thoughts.rb"
